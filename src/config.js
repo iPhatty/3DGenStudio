@@ -9,6 +9,14 @@
 // network access.
 // An empty string ("") forces same-origin (relative) URLs.
 //
+// A backend on another computer must be started with GENSTUDIO_HOST (e.g.
+// 0.0.0.0) and GENSTUDIO_ACCESS_TOKEN: by default it listens on loopback only.
+// Its /api and asset files then need that token from this machine - open
+// http://192.168.1.50:3001/?token=<token> once to store it in a cookie. The
+// cookie is SameSite=Lax and fetches here do not send credentials, so from a
+// dev server on a different origin the API answers 401: serve the UI from the
+// backend itself (same origin) instead.
+//
 // LEAVE IT UNSET FOR PRODUCTION BUILDS, including LAN servers. It is tempting
 // to set it to the server's address, but the value is baked into dist/ at build
 // time — the bundle then only works from that exact host/port and breaks the

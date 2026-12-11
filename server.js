@@ -45,6 +45,7 @@ import { mountAuth, resolveJwtSecret, seedAdminFromEnv } from './auth.js';
 import { findUncoveredAssetDirectories, mountLocalOnlyGuard } from './serverMode.js';
 import { mountOriginGuard } from './originGuard.js';
 import { isGatewayActive, mountGateway } from './gateway.js';
+import { isNetworkOptIn, listenOnHosts, mountLocalAccessGate, resolveAccessToken, resolveBindHosts } from './localAccess.js';
 import { buildBuildingExportPlan, buildProjectExportPlan, buildVfxExportPlan, clearCardProcessing, copyAssetFileTo, createWorkflow, importProject, listWorkflows, getAssetRecord, getWorkflowDefinition, readAssetBytes, resolveProjectSource, replaceAssetFile, saveAssetEdit, saveAssetVersion, saveRootAsset, setCardProcessing, updateWorkflow } from './dataStore.js';
 
 // Node 20 (bundled by Electron 33) has no global WebSocket, so fall back to the
@@ -459,6 +460,21 @@ try {
 } catch {
   // No asset directory yet (fresh install) -- nothing to classify.
 }
+
+// Network exposure of a local install. It listens on loopback only unless
+// GENSTUDIO_HOST names another address, and then GENSTUDIO_ACCESS_TOKEN is
+// required of every caller that is not on this machine. Missing it is fatal for
+// the same reason as a missing JWT secret below: exit, don't throw.
+// Mounted ahead of the gateway, which would otherwise forward a LAN caller's
+// /api request to the shared server with this install's own credentials.
+let ACCESS_TOKEN = null;
+try {
+  ACCESS_TOKEN = resolveAccessToken({ mode: SERVER_MODE, env: process.env });
+} catch (err) {
+  console.error(`\n❌ Refusing to start: ${err.message}\n`);
+  process.exit(1);
+}
+mountLocalAccessGate(app, { token: ACCESS_TOKEN });
 
 // Forward the shared-data routes to a remote server when one is configured,
 // and serve its asset bytes from a local disk cache. Position is critical: it
@@ -12775,9 +12791,19 @@ bootstrapDatabase().then(() => initializeStorage()).then(async () => {
     }
   }
 
-  const server = app.listen(PORT, () => {
+  const bindHosts = resolveBindHosts({ mode: SERVER_MODE, env: process.env });
+  const onListening = (bound) => {
     publishRuntimeInfo(PORT);
     console.log(`🚀 3D Gen Studio Backend running at http://localhost:${PORT}`);
+    const addresses = bound.map(host => (host === null ? 'all interfaces' : host.includes(':') ? `[${host}]` : host)).join(', ');
+    if (isNetworkOptIn({ mode: SERVER_MODE, env: process.env })) {
+      console.warn(`⚠️  Listening on ${addresses} (GENSTUDIO_HOST) — reachable from other machines.`);
+      console.warn(`   Callers that are not on this machine need GENSTUDIO_ACCESS_TOKEN: open http://<this machine>:${PORT}/?token=<token> once in their browser, or send "Authorization: Bearer <token>".`);
+    } else if (SERVER_MODE === 'server') {
+      console.log(`🔌 Listening on ${addresses} (server mode, sign-in required)`);
+    } else {
+      console.log(`🔒 Listening on ${addresses} only — not reachable from other machines (set GENSTUDIO_HOST and GENSTUDIO_ACCESS_TOKEN to change that)`);
+    }
     console.log(`📁 Local Workspace: ${DATA_DIR}`);
     if (PUBLIC_BASE_URL) {
       console.log(`🌐 External base URL pinned by PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}`);
@@ -12789,24 +12815,28 @@ bootstrapDatabase().then(() => initializeStorage()).then(async () => {
     } else {
       console.log('ℹ️  No dist/ build found — run "npm run build" to serve the UI from this server.');
     }
-  });
+  };
 
   // A port collision is the one startup failure with an obvious fix, so say what
   // it is. The desktop shell picks a free port before spawning this process, but
   // that check and this bind are not atomic — and a bare `npm start` or a
-  // container with a clashing publish gets here with no shell to help.
-  server.on('error', (err) => {
-    if (err.code !== 'EADDRINUSE') throw err;
-    // The banner above may already have printed: binding the unspecified address
-    // can report `listening` for the IPv6 half and only then fail on the IPv4 one,
-    // so say plainly that the server is not up.
+  // container with a clashing publish gets here with no shell to help. Any other
+  // bind failure (a GENSTUDIO_HOST this machine does not have) is fatal too: the
+  // uncaughtException handler would keep alive a process that answers nothing.
+  const onError = (err, host) => {
+    if (err.code !== 'EADDRINUSE') {
+      console.error(`❌ Could not listen on ${host ?? 'all interfaces'} port ${PORT} (${err.code || err.message}). The backend did NOT start.`);
+      process.exit(1);
+    }
     console.error(
       `❌ Port ${PORT} is already in use — another 3D Gen Studio (or another program) has it.\n` +
       `   The backend did NOT start.\n` +
       `   Start it on a different port with:  PORT=${PORT + 1} npm start`
     );
     process.exit(1);
-  });
+  };
+
+  listenOnHosts(app, PORT, bindHosts, { onListening, onError });
 }).catch(err => {
   // Without this, a storage failure becomes an unhandled rejection, which the
   // global handler above deliberately survives -- so the process stayed alive

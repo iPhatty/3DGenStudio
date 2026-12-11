@@ -28,8 +28,10 @@ export function mountMcp(app, { baseUrl, getSettings, notifyMutation }) {
           });
         }
       } else if (!LOOPBACK_ADDRESSES.has(req.socket.remoteAddress)) {
-        // Without a token, only local clients may connect (the server binds
-        // all interfaces). Set settings.mcp.token to allow remote access.
+        // Without a token, only local clients may connect. The backend is
+        // loopback-only unless GENSTUDIO_HOST exposes it, and /mcp is exempt
+        // from that mode's access token, so this rule is all that guards it.
+        // Set settings.mcp.token to allow remote access.
         return res.status(403).json({
           jsonrpc: '2.0',
           error: { code: -32002, message: 'Forbidden: remote access requires a bearer token (settings.mcp.token)' },
