@@ -343,15 +343,16 @@ export function registerAssetTools(server, { api, notifyMutation }) {
       projectId: z.number().int(),
       assetId: z.number().int(),
       folder: z.string().min(1).describe('Absolute output folder'),
-      fileName: z.string().optional().describe('Output file name (defaults to the asset\'s stored file name)')
+      fileName: z.string().optional().describe('Output file name (defaults to the asset\'s stored file name). Must keep an allowed asset file extension (image, mesh, .json or .bvh); anything else is refused.')
     },
     annotations: { readOnlyHint: true }
   }, toolHandler(async ({ projectId, assetId, folder, fileName }) => {
     const asset = await findProjectAsset(api, projectId, assetId);
     const assetFile = asset.filename || asset.filePath;
     const buffer = await api.fetchAssetBuffer(assetFile);
-    // Reuse the server's export endpoint — it writes arbitrary files under an
-    // absolute folder with basename sanitization.
+    // Reuse the server's export endpoint — it writes the file under an absolute
+    // folder with basename sanitization, and only for asset/export file types
+    // (exportAllowlist.js), so a fileName with another extension is refused.
     const form = new FormData();
     form.append('folder', folder);
     form.append('files', new Blob([buffer]), fileName || path.basename(String(assetFile)) || `asset-${assetId}`);

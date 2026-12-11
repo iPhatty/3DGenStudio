@@ -228,9 +228,10 @@ async function saveNewAsset(api, projectId, buffer, { fileName, name, type, mime
   return api.apiForm('POST', '/assets/upload', form);
 }
 
-// Write files into an absolute folder on the host machine. /export/mesh is
-// content-agnostic — it takes any buffers — so LOD chains, hull GLBs, and baked
-// PNGs all go out through it.
+// Write files into an absolute folder on the host machine. /export/mesh only
+// writes asset/export file types (exportAllowlist.js: meshes, images, JSON,
+// BVH) — so LOD chains, hull GLBs, and baked PNGs all go out through it, and
+// any other name comes back as a 400 whose message the caller sees as-is.
 async function writeFilesToFolder(api, folder, files) {
   const form = new FormData();
   form.append('folder', folder);
@@ -736,7 +737,7 @@ export function registerMeshToolTools(server, { api, notifyMutation }) {
       projectId: z.number().int(),
       assetId: z.number().int(),
       folder: z.string().min(1).describe('Absolute output folder'),
-      fileName: z.string().optional().describe('Output file name (defaults to the asset\'s stored file name)')
+      fileName: z.string().optional().describe('Output file name (defaults to the asset\'s stored file name). Keep the mesh\'s extension (.glb .gltf .fbx .obj .stl .ply); names without an allowed asset/export extension are refused.')
     }
   }, toolHandler(async ({ projectId, assetId, folder, fileName }) => {
     const { buffer, fileName: storedName } = await loadMeshAsset(api, projectId, assetId);
