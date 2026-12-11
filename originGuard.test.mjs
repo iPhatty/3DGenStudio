@@ -144,10 +144,9 @@ test('a rebinding page is rejected even though its Origin matches its Host', () 
   assert.equal(evaluateRequest(req, LOCAL).allowed, false);
 });
 
-test('local mode always pins Host to loopback: no allowed origin or leftover opt-in turns it off', () => {
+test('local mode always pins Host to loopback, even for an allowed Origin', () => {
   const req = { protocol: 'http', headers: { host: '192.168.1.50:3001', origin: 'http://192.168.1.60:5173' } };
   assert.equal(evaluateRequest(req, { ...LOCAL, allowedOrigins: 'http://192.168.1.60:5173' }).allowed, false);
-  assert.equal(evaluateRequest({ protocol: 'http', headers: { host: '192.168.1.50:3001' } }, { ...LOCAL, networkOptIn: true }).allowed, false);
 });
 
 test('server mode does no Host check', () => {

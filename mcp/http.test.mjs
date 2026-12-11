@@ -1,7 +1,7 @@
 // node mcp/http.test.mjs
 //
-// Who may call /mcp (mcp/http.js): callers on this machine only. The local
-// install has no network opt-in, so settings.mcp.token opens nothing.
+// Who may call /mcp (mcp/http.js): callers on this machine only, whatever
+// settings.mcp.token says.
 import assert from 'node:assert/strict';
 import process from 'node:process';
 import { mountMcp } from './http.js';
@@ -15,24 +15,18 @@ function test(name, fn) { queued.push([name, fn]); }
 // endpoint is POST-only), which is how these tests tell "let in" from "refused"
 // without starting an MCP session.
 function mountedHandler(settings) {
-  const routes = {};
-  const app = {
-    post: (path, handler) => { routes.post = handler; },
-    get: (path, handler) => { routes.get = handler; },
-    delete: (path, handler) => { routes.delete = handler; }
-  };
+  let handler;
+  const app = { post() {}, get: (path, fn) => { handler = fn; }, delete() {} };
   mountMcp(app, { baseUrl: 'http://127.0.0.1:3001', getSettings: async () => settings, notifyMutation: () => {} });
-  return routes.get;
+  return handler;
 }
 
 async function call(settings, { remoteAddress, authorization } = {}) {
   const res = {
     statusCode: 200,
-    headersSent: false,
     status(code) { this.statusCode = code; return this; },
     json(body) { this.body = body; return this; },
-    setHeader() {},
-    on() {}
+    setHeader() {}
   };
   const req = { method: 'GET', headers: authorization ? { authorization } : {}, socket: { remoteAddress }, query: {} };
   await mountedHandler(settings)(req, res);
