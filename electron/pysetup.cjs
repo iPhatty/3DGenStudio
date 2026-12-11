@@ -733,7 +733,7 @@ function startSkintokens({ serviceDir, venvDir, dataDir, port, gpu, logStream, l
 // tree — startService already does (killTree), which is the whole reason that
 // helper exists.
 function startKimodo({ serviceDir, venvDir, dataDir, modelsDir, llamaBase, port, gpu, logStream, log }) {
-  const env = { KIMODO_HOST: SERVICE_HOST, KIMODO_PORT: String(port) };
+  const env = { KIMODO_HOST: SERVICE_HOST, KIMODO_TEXT_ENCODER_HOST: SERVICE_HOST, KIMODO_PORT: String(port) };
   if (dataDir) env.KIMODO_DATA_DIR = dataDir;
   if (modelsDir) env.KIMODO_CHECKPOINT_DIR = modelsDir;
   if (llamaBase) env.KIMODO_LLAMA_BASE = llamaBase;
