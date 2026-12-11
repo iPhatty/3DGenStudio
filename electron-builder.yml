@@ -60,6 +60,9 @@ files:
   # Server-side VFX frame rendering behind /api/vfx/preview (the MCP
   # render_vfx_preview tool). Same rule as meshPivot.js.
   - vfxPreview.js
+  # The file-type allowlist /api/export/mesh checks before it writes anything.
+  # Same rule as meshPivot.js: server.js imports it.
+  - exportAllowlist.js
   # Multi-user server mode. Same rule again: server.js imports all five
   # statically, so omitting any one is an instant ERR_MODULE_NOT_FOUND at
   # startup. auth.js (users/JWT), serverMode.js (which routes exist in which

@@ -36,6 +36,7 @@ import { applyBakedMapsToGlb } from './batch/actionRunner.js';
 import { mountLogs } from './logs.js';
 import { moveGlbPivot, PIVOT_MODES } from './meshPivot.js';
 import { addMissingNormals } from './meshNormals.js';
+import { checkExportFiles } from './exportAllowlist.js';
 import { previewResponseBody, renderVfxFrames } from './vfxPreview.js';
 import { transferRig } from './meshRigTransfer.js';
 import { runAgent, providerStatus as agentProviderStatus, cancelRun as cancelAgentRun, postArtifact as postAgentArtifact } from './agent/index.js';
@@ -10703,14 +10704,18 @@ app.post('/api/export/mesh', multer({ storage: multer.memoryStorage(), limits: {
     if (!path.isAbsolute(folder)) {
       return res.status(400).json({ error: 'The output folder must be an absolute path.' });
     }
+    // Checked before the folder is created: a refused request writes nothing.
+    const verdict = checkExportFiles(files.map(file => file.originalname));
+    if (!verdict.ok) {
+      return res.status(400).json({ error: verdict.error });
+    }
 
     const resolvedFolder = path.resolve(folder);
     await fs.mkdir(resolvedFolder, { recursive: true });
 
     const written = [];
-    for (const file of files) {
-      // Use only the base name to prevent writing outside the chosen folder.
-      const safeName = path.basename(file.originalname || 'mesh.bin');
+    for (const [index, file] of files.entries()) {
+      const safeName = verdict.names[index];
       const destination = path.join(resolvedFolder, safeName);
       await fs.writeFile(destination, file.buffer);
       written.push(safeName);
