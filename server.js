@@ -44,7 +44,7 @@ import { redactSecrets, restoreRedactedSecrets, validateSettingsPatch } from './
 // The self-managed PostgreSQL for a shared server that is not running Docker.
 import * as pgEmbedded from './pgEmbedded.js';
 import { mountAuth, resolveJwtSecret, seedAdminFromEnv } from './auth.js';
-import { findUncoveredAssetDirectories, mountLocalOnlyGuard } from './serverMode.js';
+import { findUncoveredAssetDirectories, idsInPath, mountLocalOnlyGuard } from './serverMode.js';
 import { planComfySubfolders, planSetupFiles } from './setupManifest.js';
 import { mountOriginGuard } from './originGuard.js';
 import { isGatewayActive, mountGateway } from './gateway.js';
@@ -183,6 +183,11 @@ import {
 } from './wikiStorage.js';
 
 const app = express();
+// Every route is lower case. Express otherwise also dispatches /API/projects to
+// /api/projects, past any check that reads req.path as written. The gates in
+// serverMode.js still check every spelling: express.static decodes the path and
+// Windows file lookups ignore case regardless of this setting.
+app.set('case sensitive routing', true);
 const PORT = Number(process.env.PORT) || 3001;
 
 // Where this backend ended up, for anything that has to FIND it rather than be
@@ -495,7 +500,7 @@ app.use(express.json({ limit: '10mb' }));
 // Position is load-bearing: it must sit AFTER express.json() so the login
 // route can read its body, and BEFORE the /assets static mount so asset bytes
 // are gated too. The SPA shell in dist/ stays public so a browser can reach
-// the login form — see PROTECTED_PREFIXES in auth.js.
+// the login form - see PROTECTED_PREFIXES in serverMode.js.
 // Misconfiguration must exit non-zero, not throw: the uncaughtException handler
 // above deliberately keeps this process alive through almost anything, which
 // would turn "no JWT secret" into a silent exit 0 that an orchestrator reads as
@@ -524,18 +529,21 @@ app.use(async (req, res, next) => {
   if (!req.user) return next();
 
   // Path form: /api/projects/<digits>/... . Digits only, so /api/projects/import
-  // and the collection routes fall through.
-  const fromPath = /^\/api\/projects\/(\d+)(?:\/|$)/.exec(req.path)?.[1];
-  const raw = fromPath ?? req.query?.projectId ?? req.body?.projectId;
-  const projectId = Number(raw);
-  if (!Number.isFinite(projectId) || projectId <= 0) return next();
+  // and the collection routes fall through. Every spelling of the path counts:
+  // Express decodes /api/projects/%34%32 to project 42.
+  const fromPath = idsInPath(req.path, '/api/projects');
+  const candidates = fromPath.length ? fromPath : [req.query?.projectId ?? req.body?.projectId];
 
   try {
-    const project = await getProjectById(projectId);
-    // A missing project is left to the route: it knows whether that is a 404, a
-    // no-op, or (for a create) perfectly fine.
-    if (project && !mayUse(project.ownerId, req)) {
-      return res.status(403).json({ error: 'This project belongs to another user.' });
+    for (const raw of candidates) {
+      const projectId = Number(raw);
+      if (!Number.isFinite(projectId) || projectId <= 0) continue;
+      const project = await getProjectById(projectId);
+      // A missing project is left to the route: it knows whether that is a 404, a
+      // no-op, or (for a create) perfectly fine.
+      if (project && !mayUse(project.ownerId, req)) {
+        return res.status(403).json({ error: 'This project belongs to another user.' });
+      }
     }
   } catch (err) {
     console.warn('Project ownership check failed:', err.message);
@@ -549,15 +557,14 @@ app.use(async (req, res, next) => {
 app.use(async (req, res, next) => {
   if (!req.user) return next();
 
-  const fromPath = /^\/api\/assets\/(\d+)(?:\/|$)/.exec(req.path)?.[1];
-  if (!fromPath) return next();
-
   try {
-    const owner = await getAssetOwnerId(Number(fromPath));
-    // undefined means no such asset -- left to the route, which knows whether
-    // that is a 404 or harmless.
-    if (owner !== undefined && !mayUse(owner, req)) {
-      return res.status(403).json({ error: 'This asset belongs to another user.' });
+    for (const assetId of idsInPath(req.path, '/api/assets')) {
+      const owner = await getAssetOwnerId(Number(assetId));
+      // undefined means no such asset -- left to the route, which knows whether
+      // that is a 404 or harmless.
+      if (owner !== undefined && !mayUse(owner, req)) {
+        return res.status(403).json({ error: 'This asset belongs to another user.' });
+      }
     }
   } catch (err) {
     console.warn('Asset ownership check failed:', err.message);

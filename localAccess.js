@@ -11,8 +11,7 @@
 // Server mode (GENSTUDIO_MODE=server) is network-facing by design, gated by the
 // JWT in auth.js, and only borrows GENSTUDIO_HOST as a bind override from here.
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { posix } from 'node:path';
-import { isProtectedPath } from './serverMode.js';
+import { isProtectedPath, pathSpellings } from './serverMode.js';
 
 const LOOPBACK_HOSTS = ['127.0.0.1', '::1'];
 
@@ -126,24 +125,8 @@ function splitUrl(url) {
     : { rawPath: value.slice(0, index), params: new URLSearchParams(value.slice(index + 1)) };
 }
 
-// Every spelling of a request path that some layer may act on. Express routes
-// on the raw path, case-insensitively, leaving %2f inside a single parameter;
-// express.static percent-decodes and resolves '..'; Windows file lookups ignore
-// case. The gate checks all of them, so a spelling can only make a path MORE
-// gated: protected if any of them is, exempt only if all of them are. null
-// means "cannot be read safely" and is treated as gated.
-function pathSpellings(rawPath) {
-  const trim = value => (value.length > 1 ? value.replace(/\/+$/, '') : value);
-  const raw = trim(rawPath.toLowerCase());
-  let decoded;
-  try {
-    decoded = decodeURIComponent(rawPath);
-  } catch {
-    return null;
-  }
-  const canonical = trim(posix.normalize(`/${decoded.replace(/\\/g, '/')}`).toLowerCase());
-  return [raw, canonical];
-}
+// Every spelling of the path is checked (pathSpellings in serverMode.js): a
+// spelling can only make a path more gated, never less.
 
 // Answered without a token: /api/health is a liveness probe with nothing
 // private in it, and /mcp enforces its own rule (settings.mcp.token, or
@@ -184,7 +167,7 @@ export function decideLocalAccess({ method, url, remoteAddress, headers }, token
   const { rawPath, params } = splitUrl(url);
   const spellings = pathSpellings(rawPath);
   if (spellings?.every(pathname => UNGATED_PATHS.has(pathname))) return { action: 'allow' };
-  const isPublic = spellings !== null && !spellings.some(isProtectedPath);
+  const isPublic = !isProtectedPath(rawPath);
 
   const fromQuery = params.get('token');
   if (isPublic && fromQuery !== null && (method === 'GET' || method === 'HEAD')) {
