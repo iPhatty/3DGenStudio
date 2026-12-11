@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import multer from 'multer';
 import path from 'path';
 import { Buffer } from 'buffer';
@@ -44,6 +43,7 @@ import { runAgent, providerStatus as agentProviderStatus, cancelRun as cancelAge
 import * as pgEmbedded from './pgEmbedded.js';
 import { mountAuth, resolveJwtSecret, seedAdminFromEnv } from './auth.js';
 import { findUncoveredAssetDirectories, mountLocalOnlyGuard } from './serverMode.js';
+import { mountOriginGuard } from './originGuard.js';
 import { isGatewayActive, mountGateway } from './gateway.js';
 import { buildBuildingExportPlan, buildProjectExportPlan, buildVfxExportPlan, clearCardProcessing, copyAssetFileTo, createWorkflow, importProject, listWorkflows, getAssetRecord, getWorkflowDefinition, readAssetBytes, resolveProjectSource, replaceAssetFile, saveAssetEdit, saveAssetVersion, saveRootAsset, setCardProcessing, updateWorkflow } from './dataStore.js';
 
@@ -429,7 +429,13 @@ const SERVER_MODE = process.env.GENSTUDIO_MODE === 'server' ? 'server' : 'local'
 const APP_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 // Middleware
-app.use(cors());
+// Refuse requests from foreign web pages (and, in a desktop install, DNS
+// rebinding) before anything else runs, and answer CORS from the same
+// allowlist. See originGuard.js.
+mountOriginGuard(app, {
+  mode: SERVER_MODE,
+  networkOptIn: SERVER_MODE === 'local' && !['', 'localhost', '127.0.0.1', '::1', '[::1]'].includes(String(process.env.GENSTUDIO_HOST || '').trim().toLowerCase())
+});
 
 // Hide the local-machine routes when this process is the shared server.
 // Mounted first, ahead of the body parsers and the auth gate, so a local-only

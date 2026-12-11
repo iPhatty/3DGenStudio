@@ -215,7 +215,13 @@ export function getRemoteStatus() {
 function upstreamHeaders(req) {
   const headers = {};
   for (const [key, value] of Object.entries(req.headers)) {
-    if (STRIPPED_HEADERS.has(key.toLowerCase())) continue;
+    const name = key.toLowerCase();
+    if (STRIPPED_HEADERS.has(name)) continue;
+    // The browser's Origin here is this install's own (http://localhost:<port>),
+    // which the shared server's origin guard would refuse as foreign. The
+    // gateway speaks for itself with the bearer token below, so these browser
+    // headers carry no meaning upstream.
+    if (name === 'origin' || name.startsWith('sec-fetch-')) continue;
     headers[key] = value;
   }
   headers.authorization = `Bearer ${remoteConfig.token}`;
