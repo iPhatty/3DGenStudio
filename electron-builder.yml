@@ -76,6 +76,8 @@ files:
   - pgEmbedded.js
   # Origin/Host guard mounted first by server.js. Same rule as meshPivot.js.
   - originGuard.js
+  # Loopback bind and the network access-token gate. Same rule as meshPivot.js.
+  - localAccess.js
   # The SQL engine. storage.js imports db/index.js, which picks a driver at
   # startup: SQLite for this desktop build, PostgreSQL when a shared server sets
   # GENSTUDIO_DATABASE_URL. The whole directory ships because the drivers are

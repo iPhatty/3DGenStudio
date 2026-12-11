@@ -14,7 +14,9 @@ import { promisify } from 'node:util';
 // server.js — the lint config does not assume Node globals.
 import { Buffer } from 'node:buffer';
 import process from 'node:process';
-import { isUserAssetPath } from './serverMode.js';
+// Which paths the gate below protects is shared with the local-mode access gate
+// (localAccess.js); see PROTECTED_PREFIXES in serverMode.js.
+import { isProtectedPath } from './serverMode.js';
 import {
   countUsers,
   createUser,
@@ -106,24 +108,6 @@ export const AUTH_COOKIE = 'genstudio_token';
 
 // Paths that must answer before a caller can possibly hold a token.
 const PUBLIC_PATHS = new Set(['/api/health', '/api/auth/login', '/api/auth/bootstrap']);
-
-// Only these prefixes are gated. The SPA shell served out of dist/ is
-// deliberately NOT gated: a browser has to be able to load the app in order to
-// render the login form at all. Asset bytes ARE gated, which is why the cookie
-// leg in readToken() exists.
-//
-// '/assets' is NOT in this list, even though asset bytes live under it, because
-// so does the frontend's own bundle (dist/assets/index-<hash>.js). Gating the
-// whole prefix answered 401 for the JavaScript that draws the login form — a
-// deadlock, and a blank page with no way in. isUserAssetPath() knows the real
-// asset subdirectories; see USER_ASSET_PREFIXES in serverMode.js. A missing one
-// is not only a 404 for the desktop app -- it is also an ungated read here.
-const PROTECTED_PREFIXES = ['/api', '/wiki-media'];
-
-function isProtectedPath(pathname) {
-  if (isUserAssetPath(pathname)) return true;
-  return PROTECTED_PREFIXES.some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`));
-}
 
 // Anything that mutates requires the 'user' or 'admin' role.
 const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);

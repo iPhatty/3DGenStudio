@@ -21,6 +21,7 @@
 !serverMode.js
 !gateway.js
 !originGuard.js
+!localAccess.js
 !dataStore.js
 !uploadQueue.js
 !logs.js

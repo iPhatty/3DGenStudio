@@ -272,6 +272,20 @@ Build once (`npm run build`) and run `npm start` — the backend serves the UI a
 the API from the same origin, so it works from any host or port without a
 rebuild.
 
+By default the backend listens on this machine only (`127.0.0.1` and `::1`).
+To reach it from other computers, choose the address to listen on and an
+access token - the backend refuses to start with the first and not the second:
+
+```bash
+GENSTUDIO_HOST=0.0.0.0 GENSTUDIO_ACCESS_TOKEN=<a long random string> npm start
+```
+
+Requests from this machine never need the token. Other machines send it as
+`Authorization: Bearer <token>`, or open `http://<server>:3001/?token=<token>`
+once in a browser, which stores it in a cookie. `/mcp` keeps its own MCP token
+(see the MCP wiki page). A reverse proxy on the same machine makes every request
+look local, so it has to do its own authentication.
+
 > [!IMPORTANT]
 > Leave `VITE_SERVER_ORIGIN` **unset** for production builds, LAN servers
 > included. It is baked into `dist/` at build time, which pins the bundle to one

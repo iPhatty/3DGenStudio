@@ -176,6 +176,25 @@ export function isUserAssetPath(pathname) {
   return matchesPrefix(normalize(pathname), USER_ASSET_PREFIXES);
 }
 
+// Paths behind an access gate: the server-mode JWT gate (auth.js) and the
+// local-mode access-token gate (localAccess.js). The SPA shell served out of
+// dist/ is deliberately NOT gated: a browser has to be able to load the app in
+// order to render the login form, or to be redirected after presenting a token.
+// Asset bytes ARE gated, which is why both gates also read a cookie.
+//
+// '/assets' is NOT in this list, even though asset bytes live under it, because
+// so does the frontend's own bundle (dist/assets/index-<hash>.js). Gating the
+// whole prefix answered 401 for the JavaScript that draws the login form — a
+// deadlock, and a blank page with no way in. isUserAssetPath() knows the real
+// asset subdirectories; see USER_ASSET_PREFIXES above. A missing one is not
+// only a 404 for the desktop app -- it is also an ungated read.
+const PROTECTED_PREFIXES = ['/api', '/wiki-media'];
+
+export function isProtectedPath(pathname) {
+  if (isUserAssetPath(pathname)) return true;
+  return PROTECTED_PREFIXES.some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
 export function isLocalExecutionDataPath(pathname) {
   const normalized = normalize(pathname);
   if (matchesPrefix(normalized, LOCAL_EXECUTION_DATA_PREFIXES)) return true;
