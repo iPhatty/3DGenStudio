@@ -49,7 +49,7 @@ import { expectedContentOf, planComfySubfolders, planSetupFiles } from './setupM
 import { downloadFileWithProgress, fileSizeOrNull } from './setupDownload.js';
 import { mountOriginGuard } from './originGuard.js';
 import { isGatewayActive, mountGateway } from './gateway.js';
-import { isNetworkOptIn, listenOnHosts, mountLocalAccessGate, resolveAccessToken, resolveBindHosts } from './localAccess.js';
+import { listenOnHosts, resolveBindHosts } from './localAccess.js';
 import { buildBuildingExportPlan, buildProjectExportPlan, buildVfxExportPlan, clearCardProcessing, copyAssetFileTo, createWorkflow, importProject, listWorkflows, getAssetRecord, getWorkflowDefinition, readAssetBytes, resolveProjectSource, replaceAssetFile, saveAssetEdit, saveAssetVersion, saveRootAsset, setCardProcessing, updateWorkflow } from './dataStore.js';
 
 // Node 20 (bundled by Electron 33) has no global WebSocket, so fall back to the
@@ -442,10 +442,7 @@ const APP_DIR = path.dirname(fileURLToPath(import.meta.url));
 // Refuse requests from foreign web pages (and, in a desktop install, DNS
 // rebinding) before anything else runs, and answer CORS from the same
 // allowlist. See originGuard.js.
-mountOriginGuard(app, {
-  mode: SERVER_MODE,
-  networkOptIn: isNetworkOptIn({ mode: SERVER_MODE, env: process.env })
-});
+mountOriginGuard(app, { mode: SERVER_MODE });
 
 // Hide the local-machine routes when this process is the shared server.
 // Mounted first, ahead of the body parsers and the auth gate, so a local-only
@@ -470,20 +467,17 @@ try {
   // No asset directory yet (fresh install) -- nothing to classify.
 }
 
-// Network exposure of a local install. It listens on loopback only unless
-// GENSTUDIO_HOST names another address, and then GENSTUDIO_ACCESS_TOKEN is
-// required of every caller that is not on this machine. Missing it is fatal for
-// the same reason as a missing JWT secret below: exit, don't throw.
-// Mounted ahead of the gateway, which would otherwise forward a LAN caller's
-// /api request to the shared server with this install's own credentials.
-let ACCESS_TOKEN = null;
+// Where to listen. A local install stays on loopback: a GENSTUDIO_HOST beyond
+// it is refused, which is fatal for the same reason as a missing JWT secret
+// below: exit, don't throw. Resolved here, long before the listen() at the
+// bottom, so a refused config fails fast instead of after storage starts.
+let BIND_HOSTS;
 try {
-  ACCESS_TOKEN = resolveAccessToken({ mode: SERVER_MODE, env: process.env });
+  BIND_HOSTS = resolveBindHosts({ mode: SERVER_MODE, env: process.env });
 } catch (err) {
   console.error(`\n❌ Refusing to start: ${err.message}\n`);
   process.exit(1);
 }
-mountLocalAccessGate(app, { token: ACCESS_TOKEN });
 
 // Forward the shared-data routes to a remote server when one is configured,
 // and serve its asset bytes from a local disk cache. Position is critical: it
@@ -639,8 +633,8 @@ app.get('/api/events', (req, res) => {
 
 // MCP server endpoint (POST /mcp) — lets any MCP client (Claude, ChatGPT,
 // local LLMs) automate the app. Tools loop back through this server's own
-// REST API, so SQLite stays behind this single process. Gated by
-// settings.mcp (enabled/token) in mcp/http.js.
+// REST API, so SQLite stays behind this single process. Loopback callers only,
+// switched off by settings.mcp.enabled; see mcp/http.js.
 if (SERVER_MODE !== 'server') mountMcp(app, {
   baseUrl: `http://127.0.0.1:${PORT}`,
   getSettings,
@@ -12693,18 +12687,14 @@ bootstrapDatabase().then(() => initializeStorage()).then(async () => {
     }
   }
 
-  const bindHosts = resolveBindHosts({ mode: SERVER_MODE, env: process.env });
   const onListening = (bound) => {
     publishRuntimeInfo(PORT);
     console.log(`🚀 3D Gen Studio Backend running at http://localhost:${PORT}`);
     const addresses = bound.map(host => (host === null ? 'all interfaces' : host.includes(':') ? `[${host}]` : host)).join(', ');
-    if (isNetworkOptIn({ mode: SERVER_MODE, env: process.env })) {
-      console.warn(`⚠️  Listening on ${addresses} (GENSTUDIO_HOST) — reachable from other machines.`);
-      console.warn(`   Callers that are not on this machine need GENSTUDIO_ACCESS_TOKEN: open http://<this machine>:${PORT}/?token=<token> once in their browser, or send "Authorization: Bearer <token>".`);
-    } else if (SERVER_MODE === 'server') {
+    if (SERVER_MODE === 'server') {
       console.log(`🔌 Listening on ${addresses} (server mode, sign-in required)`);
     } else {
-      console.log(`🔒 Listening on ${addresses} only — not reachable from other machines (set GENSTUDIO_HOST and GENSTUDIO_ACCESS_TOKEN to change that)`);
+      console.log(`🔒 Listening on ${addresses} only — not reachable from other machines (use server mode, or an SSH or Tailscale tunnel to localhost)`);
     }
     console.log(`📁 Local Workspace: ${DATA_DIR}`);
     if (PUBLIC_BASE_URL) {
@@ -12738,7 +12728,7 @@ bootstrapDatabase().then(() => initializeStorage()).then(async () => {
     process.exit(1);
   };
 
-  listenOnHosts(app, PORT, bindHosts, { onListening, onError });
+  listenOnHosts(app, PORT, BIND_HOSTS, { onListening, onError });
 }).catch(err => {
   // Without this, a storage failure becomes an unhandled rejection, which the
   // global handler above deliberately survives -- so the process stayed alive

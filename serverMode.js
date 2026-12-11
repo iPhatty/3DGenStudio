@@ -180,11 +180,10 @@ export function isUserAssetPath(pathname) {
   return matchesPrefix(normalize(pathname), USER_ASSET_PREFIXES);
 }
 
-// Paths behind an access gate: the server-mode JWT gate (auth.js) and the
-// local-mode access-token gate (localAccess.js). The SPA shell served out of
+// Paths behind the server-mode JWT gate (auth.js). The SPA shell served out of
 // dist/ is deliberately NOT gated: a browser has to be able to load the app in
-// order to render the login form, or to be redirected after presenting a token.
-// Asset bytes ARE gated, which is why both gates also read a cookie.
+// order to render the login form. Asset bytes ARE gated, which is why the gate
+// also reads a cookie.
 //
 // '/assets' is NOT in this list, even though asset bytes live under it, because
 // so does the frontend's own bundle (dist/assets/index-<hash>.js). Gating the
@@ -224,11 +223,6 @@ export function pathSpellings(rawPath) {
 function isProtectedSpelling(pathname) {
   if (isUserAssetPath(pathname) || NESTED_ASSET_PATH.test(pathname)) return true;
   return PROTECTED_PREFIXES.some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`));
-}
-
-export function isProtectedPath(rawPath) {
-  const spellings = pathSpellings(rawPath);
-  return spellings === null || spellings.some(isProtectedSpelling);
 }
 
 // The server-mode JWT gate (auth.js): does this request need a token?

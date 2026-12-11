@@ -12,7 +12,7 @@ let passed = 0;
 const queued = [];
 function test(name, fn) { queued.push([name, fn]); }
 
-const LOCAL = { mode: 'local', networkOptIn: false, nodeEnv: 'production', allowedOrigins: '' };
+const LOCAL = { mode: 'local', nodeEnv: 'production', allowedOrigins: '' };
 
 function request(headers = {}, protocol = 'http') {
   return { protocol, headers: { host: 'localhost:3001', ...headers } };
@@ -108,9 +108,9 @@ test('Sec-Fetch-Site: cross-site is fine when the Origin is allowed', () => {
 });
 
 test('a cross-site media load with no Origin passes when the Referer is an allowed origin', () => {
-  // <img>/<video> on a UI served from another machine send no Origin, only Referer.
-  const config = { ...LOCAL, networkOptIn: true, allowedOrigins: 'http://192.168.1.60:5173' };
-  const req = { protocol: 'http', headers: { host: '192.168.1.50:3001', 'sec-fetch-site': 'cross-site', referer: 'http://192.168.1.60:5173/projects/4' } };
+  // <img>/<video> on a UI served from another origin send no Origin, only Referer.
+  const config = { ...LOCAL, allowedOrigins: 'http://localhost:5174' };
+  const req = { protocol: 'http', headers: { host: 'localhost:3001', 'sec-fetch-site': 'cross-site', referer: 'http://localhost:5174/projects/4' } };
   assert.equal(evaluateRequest(req, config).allowed, true);
 });
 
@@ -144,9 +144,10 @@ test('a rebinding page is rejected even though its Origin matches its Host', () 
   assert.equal(evaluateRequest(req, LOCAL).allowed, false);
 });
 
-test('local mode with the network opt-in skips the Host check', () => {
-  const req = { protocol: 'http', headers: { host: '192.168.1.50:3001' } };
-  assert.equal(evaluateRequest(req, { ...LOCAL, networkOptIn: true }).allowed, true);
+test('local mode always pins Host to loopback: no allowed origin or leftover opt-in turns it off', () => {
+  const req = { protocol: 'http', headers: { host: '192.168.1.50:3001', origin: 'http://192.168.1.60:5173' } };
+  assert.equal(evaluateRequest(req, { ...LOCAL, allowedOrigins: 'http://192.168.1.60:5173' }).allowed, false);
+  assert.equal(evaluateRequest({ protocol: 'http', headers: { host: '192.168.1.50:3001' } }, { ...LOCAL, networkOptIn: true }).allowed, false);
 });
 
 test('server mode does no Host check', () => {
@@ -154,9 +155,8 @@ test('server mode does no Host check', () => {
   assert.equal(evaluateRequest(req, { ...LOCAL, mode: 'server' }).allowed, true);
 });
 
-test('the Origin check still applies with the network opt-in and in server mode', () => {
+test('the Origin check still applies in server mode', () => {
   const req = { protocol: 'http', headers: { host: '192.168.1.50:3001', origin: 'https://evil.example' } };
-  assert.equal(evaluateRequest(req, { ...LOCAL, networkOptIn: true }).allowed, false);
   assert.equal(evaluateRequest(req, { ...LOCAL, mode: 'server' }).allowed, false);
 });
 
@@ -196,7 +196,7 @@ function send(port, { method = 'GET', headers = {} } = {}) {
 const PROD_ENV = { NODE_ENV: 'production' };
 
 test('a foreign Origin is answered 403 as { error } and never reaches the handler', () => withApp(
-  { mode: 'local', networkOptIn: false, env: PROD_ENV },
+  { mode: 'local', env: PROD_ENV },
   async ({ port, handledCount }) => {
     const res = await send(port, { method: 'POST', headers: { origin: 'https://evil.example' } });
     assert.equal(res.status, 403);
@@ -207,7 +207,7 @@ test('a foreign Origin is answered 403 as { error } and never reaches the handle
 ));
 
 test('a listed origin gets its own origin echoed back, never *', () => withApp(
-  { mode: 'local', networkOptIn: false, env: { ...PROD_ENV, GENSTUDIO_ALLOWED_ORIGINS: 'http://192.168.1.50:5173' } },
+  { mode: 'local', env: { ...PROD_ENV, GENSTUDIO_ALLOWED_ORIGINS: 'http://192.168.1.50:5173' } },
   async ({ port }) => {
     const res = await send(port, { headers: { origin: 'http://192.168.1.50:5173' } });
     assert.equal(res.status, 200);
@@ -217,7 +217,7 @@ test('a listed origin gets its own origin echoed back, never *', () => withApp(
 ));
 
 test('a client with no Origin gets no CORS headers at all', () => withApp(
-  { mode: 'local', networkOptIn: false, env: PROD_ENV },
+  { mode: 'local', env: PROD_ENV },
   async ({ port }) => {
     const res = await send(port);
     assert.equal(res.status, 200);
@@ -226,7 +226,7 @@ test('a client with no Origin gets no CORS headers at all', () => withApp(
 ));
 
 test('a preflight from the dev UI succeeds with the methods and headers the frontend uses', () => withApp(
-  { mode: 'local', networkOptIn: false, env: { NODE_ENV: 'development' } },
+  { mode: 'local', env: { NODE_ENV: 'development' } },
   async ({ port, handledCount }) => {
     const res = await send(port, {
       method: 'OPTIONS',
@@ -246,7 +246,7 @@ test('a preflight from the dev UI succeeds with the methods and headers the fron
 ));
 
 test('a preflight from a foreign origin is rejected', () => withApp(
-  { mode: 'local', networkOptIn: false, env: PROD_ENV },
+  { mode: 'local', env: PROD_ENV },
   async ({ port }) => {
     const res = await send(port, {
       method: 'OPTIONS',
@@ -258,11 +258,11 @@ test('a preflight from a foreign origin is rejected', () => withApp(
 ));
 
 test('a rebinding Host is rejected in local mode but not in server mode', async () => {
-  await withApp({ mode: 'local', networkOptIn: false, env: PROD_ENV }, async ({ port }) => {
+  await withApp({ mode: 'local', env: PROD_ENV }, async ({ port }) => {
     assert.equal((await send(port, { headers: { host: `attacker.example:${port}` } })).status, 403);
     assert.equal((await send(port, { headers: { host: `127.0.0.1:${port}` } })).status, 200);
   });
-  await withApp({ mode: 'server', networkOptIn: false, env: PROD_ENV }, async ({ port }) => {
+  await withApp({ mode: 'server', env: PROD_ENV }, async ({ port }) => {
     assert.equal((await send(port, { headers: { host: `attacker.example:${port}` } })).status, 200);
   });
 });
