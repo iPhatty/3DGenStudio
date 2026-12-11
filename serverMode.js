@@ -15,6 +15,7 @@
 // registrations out of server.js. Those registrations are interleaved with
 // ~9000 lines of helpers; relocating them is the highest-risk change available
 // and buys nothing that a path test does not.
+import { posix } from 'node:path';
 
 // Whole subtrees that belong to the local machine.
 const LOCAL_ONLY_PREFIXES = [
@@ -106,7 +107,7 @@ export const USER_ASSET_PREFIXES = [
   '/assets/paintdocs',
   // Smart Segmentation documents. The client reads them through
   // /api/assets/:id/segmentation, but express.static still serves the raw
-  // files here, and only a listed prefix is behind the auth gate.
+  // files here, and only a listed prefix is forwarded to a shared server.
   '/assets/segmentations',
   '/assets/wiki',
   '/assets/motions',
@@ -165,10 +166,13 @@ function normalize(pathname) {
   return String(pathname || '').replace(/\/+$/, '') || '/';
 }
 
-export function isLocalOnlyPath(pathname) {
-  const normalized = normalize(pathname);
-  if (LOCAL_ONLY_EXACT.has(normalized)) return true;
-  return matchesPrefix(normalized, LOCAL_ONLY_PREFIXES);
+function isLocalOnlySpelling(pathname) {
+  return LOCAL_ONLY_EXACT.has(pathname) || matchesPrefix(pathname, LOCAL_ONLY_PREFIXES);
+}
+
+export function isLocalOnlyPath(rawPath) {
+  const spellings = pathSpellings(rawPath);
+  return spellings === null || spellings.some(isLocalOnlySpelling);
 }
 
 // Asset BYTES, as opposed to the frontend bundle that shares the prefix.
@@ -186,29 +190,91 @@ export function isUserAssetPath(pathname) {
 // so does the frontend's own bundle (dist/assets/index-<hash>.js). Gating the
 // whole prefix answered 401 for the JavaScript that draws the login form — a
 // deadlock, and a blank page with no way in. isUserAssetPath() knows the real
-// asset subdirectories; see USER_ASSET_PREFIXES above. A missing one is not
-// only a 404 for the desktop app -- it is also an ungated read.
+// asset subdirectories; see USER_ASSET_PREFIXES above. The gate also covers
+// anything nested under /assets, listed or not: Vite's output is flat, and on
+// Windows a subdirectory has other names (the 8.3 short name THUMBN~1 for
+// thumbnails) that no list can enumerate.
 const PROTECTED_PREFIXES = ['/api', '/wiki-media'];
+const NESTED_ASSET_PATH = /^\/assets\/[^/]+\/./;
 
-export function isProtectedPath(pathname) {
-  if (isUserAssetPath(pathname)) return true;
+// Paths the server-mode JWT gate answers without a token: they must work
+// before a caller can possibly hold one.
+const PUBLIC_PATHS = new Set(['/api/health', '/api/auth/login', '/api/auth/bootstrap']);
+
+// Every spelling of a request path that some layer may act on. Express routes
+// on the raw path, case-insensitively, leaving %2f inside a single parameter;
+// express.static percent-decodes and resolves '..'; Windows file lookups ignore
+// case. Each classifier below takes the path as it arrived (req.path) and checks
+// all of these, so a spelling can only make a path MORE restricted: gated or
+// local-only if any spelling is, public only if all of them are. null means
+// "cannot be read safely" (a malformed %) and is treated as restricted.
+export function pathSpellings(rawPath) {
+  const trim = value => (value.length > 1 ? value.replace(/\/+$/, '') || '/' : value);
+  const raw = String(rawPath ?? '');
+  let decoded;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+  const canonical = trim(posix.normalize(`/${decoded.replace(/\\/g, '/')}`).toLowerCase());
+  return [trim(raw.toLowerCase()), canonical];
+}
+
+function isProtectedSpelling(pathname) {
+  if (isUserAssetPath(pathname) || NESTED_ASSET_PATH.test(pathname)) return true;
   return PROTECTED_PREFIXES.some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
-export function isLocalExecutionDataPath(pathname) {
-  const normalized = normalize(pathname);
-  if (matchesPrefix(normalized, LOCAL_EXECUTION_DATA_PREFIXES)) return true;
-  return LOCAL_EXECUTION_DATA_PATTERNS.some(pattern => pattern.test(normalized));
+export function isProtectedPath(rawPath) {
+  const spellings = pathSpellings(rawPath);
+  return spellings === null || spellings.some(isProtectedSpelling);
 }
 
-export function isRemoteDataPath(pathname) {
-  const normalized = normalize(pathname);
+// The server-mode JWT gate (auth.js): does this request need a token?
+export function isAuthenticationRequired(rawPath) {
+  const spellings = pathSpellings(rawPath);
+  if (spellings === null) return true;
+  if (spellings.every(pathname => PUBLIC_PATHS.has(pathname))) return false;
+  return spellings.some(isProtectedSpelling);
+}
+
+function isLocalExecutionSpelling(pathname) {
+  if (matchesPrefix(pathname, LOCAL_EXECUTION_DATA_PREFIXES)) return true;
+  return LOCAL_EXECUTION_DATA_PATTERNS.some(pattern => pattern.test(pathname));
+}
+
+export function isLocalExecutionDataPath(rawPath) {
+  const spellings = pathSpellings(rawPath);
+  return spellings === null || spellings.some(isLocalExecutionSpelling);
+}
+
+// Forwarded if any spelling is shared data and none is local: a re-cased or
+// encoded path goes where its canonical form goes, and one that could reach a
+// local route is never sent to the shared server. An unreadable path stays here.
+export function isRemoteDataPath(rawPath) {
+  const spellings = pathSpellings(rawPath);
+  if (spellings === null) return false;
   // A local-only route always wins, so /api/motions/generate cannot be dragged
   // remote by the /api/motions/library prefix and /api/settings stays local.
-  if (isLocalOnlyPath(normalized)) return false;
+  if (spellings.some(isLocalOnlySpelling)) return false;
   // Likewise a route that runs here but reads the shared data itself.
-  if (isLocalExecutionDataPath(normalized)) return false;
-  return matchesPrefix(normalized, REMOTE_DATA_PREFIXES);
+  if (spellings.some(isLocalExecutionSpelling)) return false;
+  return spellings.some(pathname => matchesPrefix(pathname, REMOTE_DATA_PREFIXES));
+}
+
+// The record ids a path addresses under a collection, e.g. [42] for
+// /api/projects/42/cards with '/api/projects': one per distinct spelling, read
+// with Number() like the routes read req.params (Express decodes the parameter,
+// so %34%32, 0x2a and +42 are all project 42 to the route). An unreadable path
+// still yields whatever its raw spelling holds.
+export function idsInPath(rawPath, collection) {
+  const spellings = pathSpellings(rawPath) ?? [String(rawPath ?? '').toLowerCase()];
+  const ids = spellings
+    .filter(pathname => pathname.startsWith(`${collection}/`))
+    .map(pathname => Number(pathname.slice(collection.length + 1).split('/')[0]))
+    .filter(id => Number.isFinite(id) && id > 0);
+  return [...new Set(ids)];
 }
 
 // Mount as early as possible — before the body parsers, the auth gate and the

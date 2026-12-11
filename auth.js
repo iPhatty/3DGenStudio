@@ -15,8 +15,8 @@ import { promisify } from 'node:util';
 import { Buffer } from 'node:buffer';
 import process from 'node:process';
 // Which paths the gate below protects is shared with the local-mode access gate
-// (localAccess.js); see PROTECTED_PREFIXES in serverMode.js.
-import { isProtectedPath } from './serverMode.js';
+// (localAccess.js); see PROTECTED_PREFIXES and PUBLIC_PATHS in serverMode.js.
+import { isAuthenticationRequired } from './serverMode.js';
 import {
   countUsers,
   createUser,
@@ -105,9 +105,6 @@ function verify(token, secret) {
 }
 
 export const AUTH_COOKIE = 'genstudio_token';
-
-// Paths that must answer before a caller can possibly hold a token.
-const PUBLIC_PATHS = new Set(['/api/health', '/api/auth/login', '/api/auth/bootstrap']);
 
 // Anything that mutates requires the 'user' or 'admin' role.
 const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -211,7 +208,7 @@ export function mountAuth(app, { secret, mode }) {
 
   // --- the gate ---
   app.use((req, res, next) => {
-    if (!isProtectedPath(req.path) || PUBLIC_PATHS.has(req.path)) return next();
+    if (!isAuthenticationRequired(req.path)) return next();
 
     const payload = verify(readToken(req), secret);
     if (!payload) return res.status(401).json({ error: 'Authentication required' });
