@@ -122,6 +122,7 @@ test('the gateway forwards shared data routes however they are spelled', () => {
     '/assets/%69mages/1-2.png',
     '/ASSETS/IMAGES/1-2.png',
     '/assets/images%2f1-2.png',
+    '/api\\projects\\3',
     '/Wiki-Media/x.png'
   ]) {
     assert.equal(isRemoteDataPath(path), true, path);
@@ -134,6 +135,7 @@ test('the gateway keeps local routes local however they are spelled', () => {
     '/API/settings',
     '/api/motions/GENERATE',
     '/api/projects/..%2fsettings',
+    '/api/projects\\..\\settings',
     '/API/Projects/Import',
     '/api/projects/%69mport/files',
     '/API/Projects/42/Export',
@@ -147,7 +149,7 @@ test('the gateway keeps local routes local however they are spelled', () => {
 });
 
 test('local-execution data routes are recognised however they are spelled', () => {
-  for (const path of ['/api/projects/42/export', '/API/Projects/42/Export', '/api/projects/%34%32/export', '/api/assets/42/building-export/']) {
+  for (const path of ['/api/projects/42/export', '/API/Projects/42/Export', '/api/projects/%34%32/export', '/api/assets/42/building-export/', '/api/projects/42/%zz']) {
     assert.equal(isLocalExecutionDataPath(path), true, path);
   }
   for (const path of ['/api/projects/42/export-plan', '/api/assets/42/vfx-export-plan', '/api/projects']) {
@@ -157,16 +159,22 @@ test('local-execution data routes are recognised however they are spelled', () =
 
 test('the ownership check reads the record id from every spelling of the path', () => {
   // Express decodes route parameters, so /api/projects/%34%32 IS project 42.
-  assert.deepEqual(idsInPath('/api/projects/42/cards', '/api/projects'), ['42']);
-  assert.deepEqual(idsInPath('/api/projects/%34%32', '/api/projects'), ['42']);
-  assert.deepEqual(idsInPath('/API/Projects/42', '/api/projects'), ['42']);
-  assert.deepEqual(idsInPath('/api/projects/7/..%2f42/cards', '/api/projects').sort(), ['42', '7']);
-  assert.deepEqual(idsInPath('/api/assets/9/tags', '/api/assets'), ['9']);
-  assert.deepEqual(idsInPath('/api/projects/42/%zz', '/api/projects'), ['42']);
+  assert.deepEqual(idsInPath('/api/projects/42/cards', '/api/projects'), [42]);
+  assert.deepEqual(idsInPath('/api/projects/%34%32', '/api/projects'), [42]);
+  assert.deepEqual(idsInPath('/API/Projects/42', '/api/projects'), [42]);
+  assert.deepEqual(idsInPath('/api/projects/7/..%2f42/cards', '/api/projects').sort(), [42, 7]);
+  assert.deepEqual(idsInPath('/api/assets/9/tags', '/api/assets'), [9]);
+  assert.deepEqual(idsInPath('/api/projects/42/%zz', '/api/projects'), [42]);
 });
 
-test('paths without a numeric record id yield none', () => {
-  for (const path of ['/api/projects', '/api/projects/import', '/api/projects/42abc', '/api/assets/9/tags']) {
+test('the ownership check reads an id the way the routes do, with Number()', () => {
+  for (const segment of ['0x2a', '+42', '42.0', '%2042', '42%20', '4.2e1', '042']) {
+    assert.deepEqual(idsInPath(`/api/projects/${segment}/cards`, '/api/projects'), [42], segment);
+  }
+});
+
+test('paths without a usable record id yield none', () => {
+  for (const path of ['/api/projects', '/api/projects/', '/api/projects/import', '/api/projects/42abc', '/api/projects/0', '/api/projects/-3', '/api/assets/9/tags']) {
     assert.deepEqual(idsInPath(path, '/api/projects'), [], path);
   }
 });

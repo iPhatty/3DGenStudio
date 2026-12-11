@@ -125,12 +125,10 @@ function splitUrl(url) {
     : { rawPath: value.slice(0, index), params: new URLSearchParams(value.slice(index + 1)) };
 }
 
-// Every spelling of the path is checked (pathSpellings in serverMode.js): a
-// spelling can only make a path more gated, never less.
-
 // Answered without a token: /api/health is a liveness probe with nothing
 // private in it, and /mcp enforces its own rule (settings.mcp.token, or
 // loopback-only without one) in mcp/http.js, which remote MCP clients rely on.
+// Exempt only if every spelling of the path is (pathSpellings in serverMode.js).
 const UNGATED_PATHS = new Set(['/api/health', '/mcp']);
 
 const COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;

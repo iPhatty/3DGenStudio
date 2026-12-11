@@ -245,7 +245,8 @@ function isLocalExecutionSpelling(pathname) {
 }
 
 export function isLocalExecutionDataPath(rawPath) {
-  return (pathSpellings(rawPath) ?? []).some(isLocalExecutionSpelling);
+  const spellings = pathSpellings(rawPath);
+  return spellings === null || spellings.some(isLocalExecutionSpelling);
 }
 
 // Forwarded if any spelling is shared data and none is local: a re-cased or
@@ -262,16 +263,17 @@ export function isRemoteDataPath(rawPath) {
   return spellings.some(pathname => matchesPrefix(pathname, REMOTE_DATA_PREFIXES));
 }
 
-// The numeric record ids a path addresses under a collection, e.g. ['42'] for
-// /api/projects/42/cards with '/api/projects': one per distinct spelling, since
-// Express decodes the route parameter that the ownership check has to match.
-// An unreadable path still yields whatever its raw spelling holds.
+// The record ids a path addresses under a collection, e.g. [42] for
+// /api/projects/42/cards with '/api/projects': one per distinct spelling, read
+// with Number() like the routes read req.params (Express decodes the parameter,
+// so %34%32, 0x2a and +42 are all project 42 to the route). An unreadable path
+// still yields whatever its raw spelling holds.
 export function idsInPath(rawPath, collection) {
   const spellings = pathSpellings(rawPath) ?? [String(rawPath ?? '').toLowerCase()];
   const ids = spellings
     .filter(pathname => pathname.startsWith(`${collection}/`))
-    .map(pathname => /^(\d+)(?:\/|$)/.exec(pathname.slice(collection.length + 1))?.[1])
-    .filter(Boolean);
+    .map(pathname => Number(pathname.slice(collection.length + 1).split('/')[0]))
+    .filter(id => Number.isFinite(id) && id > 0);
   return [...new Set(ids)];
 }
 

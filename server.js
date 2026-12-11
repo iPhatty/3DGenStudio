@@ -528,9 +528,9 @@ mountAuth(app, { secret: JWT_SECRET, mode: SERVER_MODE });
 app.use(async (req, res, next) => {
   if (!req.user) return next();
 
-  // Path form: /api/projects/<digits>/... . Digits only, so /api/projects/import
-  // and the collection routes fall through. Every spelling of the path counts:
-  // Express decodes /api/projects/%34%32 to project 42.
+  // Path form: /api/projects/<id>/... . The id is read as the routes read it, so
+  // /api/projects/import and the collection routes fall through, and every
+  // spelling counts: Express decodes /api/projects/%34%32 to project 42.
   const fromPath = idsInPath(req.path, '/api/projects');
   const candidates = fromPath.length ? fromPath : [req.query?.projectId ?? req.body?.projectId];
 
