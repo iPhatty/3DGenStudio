@@ -1,42 +1,11 @@
 import { z } from 'zod';
 import { toolHandler } from '../client.js';
+import { collectSecretPaths, redactSecrets } from '../../settingsSecrets.js';
 
-const SECRET_KEY_PATTERN = /(api[-_]?key|secret|token|password|credential|authorization)/i;
-
-// Recursively replace secret-looking string values so API keys configured in
-// Settings never leave the machine through an MCP client.
-function redactSecrets(value) {
-  if (Array.isArray(value)) return value.map(redactSecrets);
-  if (value && typeof value === 'object') {
-    const out = {};
-    for (const [key, item] of Object.entries(value)) {
-      out[key] = SECRET_KEY_PATTERN.test(key) && typeof item === 'string' && item.length > 0
-        ? '***redacted***'
-        : redactSecrets(item);
-    }
-    return out;
-  }
-  return value;
-}
-
-// The mirror of redactSecrets on the way in. Reads are redacted, so a client
-// that round-trips a settings object would otherwise write the literal string
-// "***redacted***" over a real key and lock the user out of their own provider.
-// Refusing outright (rather than dropping the key silently) is the safer answer:
-// a caller that meant to set a credential learns it did not happen.
-function collectSecretPaths(value, trail = []) {
-  const found = [];
-  if (Array.isArray(value)) {
-    value.forEach((item, index) => found.push(...collectSecretPaths(item, [...trail, String(index)])));
-  } else if (value && typeof value === 'object') {
-    for (const [key, item] of Object.entries(value)) {
-      const path = [...trail, key];
-      if (SECRET_KEY_PATTERN.test(key)) found.push(path.join('.'));
-      else found.push(...collectSecretPaths(item, path));
-    }
-  }
-  return found;
-}
+// /api/settings already masks secrets; redacting again here keeps MCP output
+// masked even if it ever talks to a backend that does not. Writes refuse
+// credential fields outright (collectSecretPaths), because reads are redacted
+// and a round trip would otherwise overwrite a real key with the placeholder.
 
 export function registerSettingsTools(server, { api }) {
   server.registerTool('get_settings', {
