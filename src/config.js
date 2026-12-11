@@ -1,23 +1,17 @@
 // Central place to resolve where the backend (server.js) lives.
 //
 // Set VITE_SERVER_ORIGIN at build/dev time to point the frontend at a backend
-// on another computer or port, e.g.
-//   VITE_SERVER_ORIGIN=http://192.168.1.50:3001
+// on another port or address, e.g.
+//   VITE_SERVER_ORIGIN=http://localhost:3002
 // The backend refuses browser requests from origins it does not know, so the
 // UI's own origin must also be listed in the backend's GENSTUDIO_ALLOWED_ORIGINS
-// (comma-separated, e.g. http://192.168.1.60:5173), and the backend opted in to
-// network access.
+// (comma-separated, e.g. http://localhost:4173); the Vite dev server on :5173 is
+// allowed outside production. A local install's backend listens on this
+// machine only, so one on another computer means a server-mode backend, or a
+// tunnel (SSH, Tailscale) that brings it to localhost here.
 // An empty string ("") forces same-origin (relative) URLs.
 //
-// A backend on another computer must be started with GENSTUDIO_HOST (e.g.
-// 0.0.0.0) and GENSTUDIO_ACCESS_TOKEN: by default it listens on loopback only.
-// Its /api and asset files then need that token from this machine - open
-// http://192.168.1.50:3001/?token=<token> once to store it in a cookie. The
-// cookie is SameSite=Lax and fetches here do not send credentials, so from a
-// dev server on a different origin the API answers 401: serve the UI from the
-// backend itself (same origin) instead.
-//
-// LEAVE IT UNSET FOR PRODUCTION BUILDS, including LAN servers. It is tempting
+// LEAVE IT UNSET FOR PRODUCTION BUILDS, including shared servers. It is tempting
 // to set it to the server's address, but the value is baked into dist/ at build
 // time — the bundle then only works from that exact host/port and breaks the
 // moment a reverse proxy, a different port or a hostname is put in front. The

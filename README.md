@@ -266,28 +266,27 @@ Open the application and configure your services in the settings area:
 - External API credentials
 - Optional custom endpoints
 
-### Serving over a LAN or a reverse proxy
+### Serving from a build or behind a reverse proxy
 
 Build once (`npm run build`) and run `npm start` — the backend serves the UI and
 the API from the same origin, so it works from any host or port without a
 rebuild.
 
-By default the backend listens on this machine only (`127.0.0.1` and `::1`).
-To reach it from other computers, choose the address to listen on and an
-access token - the backend refuses to start with the first and not the second:
+A local install listens on this machine only (`127.0.0.1` and `::1`). It has no
+accounts, so there is no setting that opens it to other computers — a
+non-loopback `GENSTUDIO_HOST` makes it refuse to start. To use the app over a
+network, run it in **server mode** (`GENSTUDIO_MODE=server`, the Docker image),
+which has sign-in. To reach your own install from another computer, tunnel to it
+so the requests arrive on `localhost`:
 
 ```bash
-GENSTUDIO_HOST=0.0.0.0 GENSTUDIO_ACCESS_TOKEN=<a long random string> npm start
+ssh -L 3001:localhost:3001 you@your-gpu-box   # then open http://localhost:3001
 ```
 
-Requests from this machine never need the token. Other machines send it as
-`Authorization: Bearer <token>`, or open `http://<server>:3001/?token=<token>`
-once in a browser, which stores it in a cookie. `/mcp` keeps its own MCP token
-(see the MCP wiki page). A reverse proxy on the same machine makes every request
-look local, so it has to do its own authentication.
+Tailscale (`tailscale serve`) works the same way.
 
 > [!IMPORTANT]
-> Leave `VITE_SERVER_ORIGIN` **unset** for production builds, LAN servers
+> Leave `VITE_SERVER_ORIGIN` **unset** for production builds, shared servers
 > included. It is baked into `dist/` at build time, which pins the bundle to one
 > host/port and breaks as soon as a proxy or a different address is used.
 
