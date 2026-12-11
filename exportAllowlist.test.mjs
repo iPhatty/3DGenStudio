@@ -25,6 +25,12 @@ test('every file type the export paths and stored assets produce is allowed', ()
   for (const name of names) assert.equal(isAllowedExportFile(name), true, name);
 });
 
+test('other plain raster images an upload can store export too, but SVG does not', () => {
+  for (const name of ['scan.tif', 'scan.tiff', 'photo.avif']) assert.equal(isAllowedExportFile(name), true, name);
+  // SVG can carry script, and a .svg opened from disk runs it in a browser.
+  assert.equal(isAllowedExportFile('logo.svg'), false);
+});
+
 test('scripts and executables are rejected', () => {
   for (const ext of ['bat', 'cmd', 'exe', 'lnk', 'ps1', 'vbs', 'js', 'hta', 'scr', 'msi', 'com', 'sh', 'url']) {
     assert.equal(isAllowedExportFile(`evil.${ext}`), false, ext);

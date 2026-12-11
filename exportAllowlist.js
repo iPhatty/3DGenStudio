@@ -16,13 +16,15 @@
 //     FBX/GLB.
 // Deliberately NOT on the list: anything else an image upload or a ComfyUI
 // output happened to be stored as (/api/assets/upload keeps the uploaded
-// extension, so a .tif or .svg "image" can exist). Those are outside the types
-// the app recognises, and exporting them fails with this 400.
+// extension). Other plain raster formats (.tif/.tiff/.avif) are allowed since
+// they cannot carry code; .svg is not, because it can carry script that runs
+// when the exported file is opened in a browser. Exporting anything else fails
+// with this 400.
 import path from 'node:path';
 
 export const EXPORT_ALLOWED_EXTENSIONS = new Set([
   '.glb', '.gltf', '.bin', '.fbx', '.obj', '.mtl', '.stl', '.ply',
-  '.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp',
+  '.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.tif', '.tiff', '.avif',
   '.json', '.bvh'
 ]);
 
