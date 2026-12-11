@@ -435,7 +435,7 @@ const APP_DIR = path.dirname(fileURLToPath(import.meta.url));
 // allowlist. See originGuard.js.
 mountOriginGuard(app, {
   mode: SERVER_MODE,
-  networkOptIn: SERVER_MODE === 'local' && !['', 'localhost', '127.0.0.1', '::1', '[::1]'].includes(String(process.env.GENSTUDIO_HOST || '').trim().toLowerCase())
+  networkOptIn: isNetworkOptIn({ mode: SERVER_MODE, env: process.env })
 });
 
 // Hide the local-machine routes when this process is the shared server.

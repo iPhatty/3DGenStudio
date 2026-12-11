@@ -112,6 +112,29 @@ test('loopback requests pass without a token', () => {
   }
 });
 
+test('loopback requests addressed to a loopback Host pass without a token', () => {
+  for (const host of ['localhost:3001', '127.0.0.1:3001', '[::1]:3001', 'LOCALHOST']) {
+    assert.deepEqual(decide('/api/projects', { remoteAddress: '127.0.0.1', headers: { host } }), { action: 'allow' }, host);
+  }
+});
+
+// With the network opt-in on, the origin guard skips its Host pin, so this is
+// the DNS-rebinding defence: a page on attacker.example re-pointed at 127.0.0.1
+// arrives on a loopback socket but names its own host. A reverse proxy on this
+// machine forwarding LAN users looks the same and must not wave them through.
+test('a loopback socket addressed to a foreign Host still needs the token', () => {
+  for (const host of ['attacker.example:3001', 'studio.lan', '192.168.1.50:3001']) {
+    const options = { remoteAddress: '127.0.0.1', headers: { host } };
+    assert.equal(decide('/api/projects', options).action, 'deny', host);
+    assert.equal(decide('/assets/images/1-2.png', options).action, 'deny', host);
+    assert.deepEqual(
+      decide('/api/projects', { ...options, headers: { host, authorization: `Bearer ${TOKEN}` } }),
+      { action: 'allow' },
+      host
+    );
+  }
+});
+
 test('a non-loopback API request without a token is refused with 401', () => {
   const decision = decide('/api/projects');
   assert.equal(decision.action, 'deny');

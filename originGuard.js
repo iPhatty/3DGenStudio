@@ -20,7 +20,9 @@
 // defence: a page on attacker.example that re-points its own name at 127.0.0.1
 // is "same-origin" with itself as far as the browser is concerned, and only the
 // Host header gives it away. Skipped when the user opted the backend in to
-// network access (the access token covers that case) and in server mode, which
+// network access: the access gate (localAccess.js) then demands the token from
+// any caller not addressing a loopback Host, rebound pages included. Also
+// skipped in server mode, which
 // sits behind reverse proxies with arbitrary hostnames.
 import cors from 'cors';
 import process from 'node:process';

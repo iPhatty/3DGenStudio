@@ -109,6 +109,15 @@ function presentedTokens(headers) {
   return tokens;
 }
 
+// Was the request addressed to this machine by a loopback name? Reads the Host
+// header ("localhost:3001", "[::1]:3001"); no Host at all counts as yes.
+function addressedToLoopback(headers) {
+  const host = String(headers?.host ?? '').trim();
+  if (!host) return true;
+  const hostname = host.startsWith('[') ? host.slice(1, host.indexOf(']')) : host.split(':')[0];
+  return isLoopbackAddress(hostname);
+}
+
 function splitUrl(url) {
   const value = String(url || '/');
   const index = value.indexOf('?');
@@ -161,12 +170,17 @@ function withoutTokenParam(rawPath, params) {
 // error }, or { action: 'redirect', location, cookie }.
 //
 // Loopback callers are never asked for anything - the desktop shell and MCP
-// clients on the same machine work exactly as before. Others must present the
-// token as a bearer or in the cookie for the API and asset bytes. The SPA shell
+// clients on the same machine work exactly as before - as long as they also
+// ADDRESS this machine by a loopback name. A loopback socket with a foreign Host
+// is a DNS-rebound page or a local reverse proxy speaking for someone else, and
+// the origin guard does not pin Host once the network opt-in is on. A missing
+// Host (HTTP/1.0, raw sockets) is not a browser and keeps the exemption.
+// Others must present the token as a bearer or in the cookie for the API and
+// asset bytes. The SPA shell
 // stays public so a browser can be pointed at /?token=<token> once, Jupyter
 // style: that sets the cookie and redirects to the same URL without the token.
 export function decideLocalAccess({ method, url, remoteAddress, headers }, token) {
-  if (isLoopbackAddress(remoteAddress)) return { action: 'allow' };
+  if (isLoopbackAddress(remoteAddress) && addressedToLoopback(headers)) return { action: 'allow' };
   const { rawPath, params } = splitUrl(url);
   const spellings = pathSpellings(rawPath);
   if (spellings?.every(pathname => UNGATED_PATHS.has(pathname))) return { action: 'allow' };
