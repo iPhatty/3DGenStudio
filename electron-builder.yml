@@ -74,6 +74,8 @@ files:
   # Self-managed PostgreSQL for a shared server. server.js imports it statically,
   # so it has to ship even though a desktop install never starts it.
   - pgEmbedded.js
+  # Origin/Host guard mounted first by server.js. Same rule as meshPivot.js.
+  - originGuard.js
   # The SQL engine. storage.js imports db/index.js, which picks a driver at
   # startup: SQLite for this desktop build, PostgreSQL when a shared server sets
   # GENSTUDIO_DATABASE_URL. The whole directory ships because the drivers are
