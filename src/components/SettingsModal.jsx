@@ -486,12 +486,12 @@ function AutoStartToggle({ checked, onChange, warning }) {
 // Which one is the main process's call — it applies the same rule ensureService
 // does — so this asks it about the form's current URL/port (even unsaved) and
 // renders:
-//   - this computer: `children` (installer, Start/Stop, auto-start) plus the
-//     switch that lets other computers connect to it;
+//   - this computer: `children` (installer, Start/Stop, auto-start). It only
+//     listens on this computer;
 //   - another one: whether it answers there. Nothing is installed or started
 //     here for it, so the local controls would only mislead.
 // Outside the desktop app it renders `children`, which render nothing there.
-function ServiceConnection({ name, url, port, defaultPort, allowNetwork, onAllowNetworkChange, children }) {
+function ServiceConnection({ name, url, port, hostVar, children }) {
   const bridge = typeof window !== 'undefined' ? window.genStudioServices : null
   const isDesktop = !!bridge?.isDesktop && typeof bridge.target === 'function'
   // undefined = first answer pending; null = the check itself failed
@@ -546,37 +546,17 @@ function ServiceConnection({ name, url, port, defaultPort, allowNetwork, onAllow
           <button type="button" style={btn} onClick={check} disabled={checking}>Test connection</button>
         </div>
         <p className="settings-helper-text">
-          This service runs on another computer, so it isn&apos;t installed or started from here.
-          On that computer, install it, turn on &ldquo;Allow other computers to connect&rdquo; in
-          these settings, and start it there (or turn on &ldquo;Start automatically&rdquo;) —
-          requests from here don&apos;t start it. Save your changes here before using it.
+          This service runs on another computer, so it isn&apos;t installed or started from here,
+          and requests from here don&apos;t start it. The desktop app keeps the services it starts
+          private to its own computer, so on that computer start it by hand with <code>{hostVar}</code>
+          {' '}set to an address this one can reach (see the service&apos;s README). It has no
+          password, so only do that on a network you trust. Save your changes here before using it.
         </p>
       </div>
     )
   }
 
-  const shownPort = String(port || '').trim() || String(defaultPort)
-  const lan = target?.lanAddresses || []
-  return (
-    <>
-      {children}
-      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5em', marginTop: '10px', cursor: 'pointer' }}>
-        <input type="checkbox" checked={!!allowNetwork} onChange={e => onAllowNetworkChange(e.target.checked)} />
-        <span className="settings-helper-text" style={{ margin: 0 }}>Allow other computers to connect</span>
-      </label>
-      {allowNetwork && (
-        <p className="settings-helper-text">
-          {lan.length
-            ? <>Other computers can use it at <b>{lan.map(a => `http://${a}`).join(', ')}</b> with port <b>{shownPort}</b>: enter that in their Settings. </>
-            : <>This computer has no network address right now, so other computers can&apos;t reach it yet. </>}
-          There is no password on this service, so anyone on your network can use it: only turn
-          this on for a network you trust, and let port {shownPort} through the firewall.
-          Requests from other computers don&apos;t start it, so start it here or turn on
-          &ldquo;Start automatically&rdquo;. If it is already running, save, then stop and start it.
-        </p>
-      )}
-    </>
-  )
+  return children
 }
 
 // Desktop-only: install one of the opt-in services after first run — for users
@@ -1440,9 +1420,7 @@ export default function SettingsModal({ onClose, initialTab = 'apis' }) {
                   name="meshtools"
                   url={localSettings?.apis?.meshtools?.url}
                   port={localSettings?.apis?.meshtools?.port}
-                  defaultPort={8200}
-                  allowNetwork={localSettings?.apis?.meshtools?.allowNetwork}
-                  onAllowNetworkChange={v => setApiField('meshtools', 'allowNetwork', v)}
+                  hostVar="MESHTOOLS_HOST"
                 >
                   <GpuPicker
                     label="Mesh Tools"
@@ -1515,9 +1493,7 @@ export default function SettingsModal({ onClose, initialTab = 'apis' }) {
                   name="rigging"
                   url={localSettings?.apis?.rigtools?.url}
                   port={localSettings?.apis?.rigtools?.port}
-                  defaultPort={8300}
-                  allowNetwork={localSettings?.apis?.rigtools?.allowNetwork}
-                  onAllowNetworkChange={v => setApiField('rigtools', 'allowNetwork', v)}
+                  hostVar="RIGTOOLS_HOST"
                 >
                   <ServiceInstaller
                     service="rigging"
@@ -1626,9 +1602,7 @@ export default function SettingsModal({ onClose, initialTab = 'apis' }) {
                   name="motion"
                   url={localSettings?.apis?.motiontools?.url}
                   port={localSettings?.apis?.motiontools?.port}
-                  defaultPort={8400}
-                  allowNetwork={localSettings?.apis?.motiontools?.allowNetwork}
-                  onAllowNetworkChange={v => setApiField('motiontools', 'allowNetwork', v)}
+                  hostVar="KIMODO_HOST"
                 >
                   <LlamaLicenseGate onChange={setLlamaAccepted} />
                   <ServiceInstaller
@@ -1745,9 +1719,7 @@ export default function SettingsModal({ onClose, initialTab = 'apis' }) {
                   name="mocap"
                   url={localSettings?.apis?.mocaptools?.url}
                   port={localSettings?.apis?.mocaptools?.port}
-                  defaultPort={8401}
-                  allowNetwork={localSettings?.apis?.mocaptools?.allowNetwork}
-                  onAllowNetworkChange={v => setApiField('mocaptools', 'allowNetwork', v)}
+                  hostVar="MOCAP_HOST"
                 >
                   <ServiceInstaller
                     service="mocap"

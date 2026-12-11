@@ -36,7 +36,7 @@ run.bat
 ```
 
 First run creates `.venv`, installs `requirements.txt`, and serves on
-`0.0.0.0:8200`.
+`127.0.0.1:8200` (this computer only).
 
 ### GPU acceleration (NVIDIA)
 
@@ -61,11 +61,15 @@ Override host/port etc. with env vars:
 
 | Variable                   | Default                  |
 | -------------------------- | ------------------------ |
-| `MESHTOOLS_HOST`           | `0.0.0.0`                |
+| `MESHTOOLS_HOST`           | `127.0.0.1`              |
 | `MESHTOOLS_PORT`           | `8200`                   |
 | `MESHTOOLS_ALLOWED_ORIGINS`| dev origins              |
 | `MESHTOOLS_MAX_UPLOAD_BYTES`| `536870912` (512 MB)    |
 | `MESHTOOLS_WORK_DIR`       | OS temp / scratch folder |
+
+The service has no authentication, so it only listens on this computer by
+default. Set `MESHTOOLS_HOST=0.0.0.0` to let other computers use it, on a
+network you trust. The desktop app always starts it on `127.0.0.1`.
 
 ## Pipelines
 

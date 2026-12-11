@@ -3,7 +3,7 @@
 Run directly:
     python main.py
 or via uvicorn (auto-reload during development):
-    uvicorn main:app --reload --host 0.0.0.0 --port 8200
+    uvicorn main:app --reload --host 127.0.0.1 --port 8200
 
 The Node backend (server.js) proxies browser requests here; see
 buildMeshToolsBaseUrl() in server.js and Settings > Mesh Tools (Python) server.

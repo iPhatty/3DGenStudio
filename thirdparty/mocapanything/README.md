@@ -18,7 +18,8 @@ bash run_server.sh    # Linux
 
 First run provisions Python 3.13 via `uv`, installs `requirements.txt`, a
 CUDA-matched torch **and torchvision** (the bake imports `torchvision.transforms`),
-and the ~460 MB checkpoint. Binds `0.0.0.0:8401`; the Node
+and the ~460 MB checkpoint. Binds `127.0.0.1:8401` (set `MOCAP_HOST` to change
+it; the service has no authentication); the Node
 backend proxies it at `/api/mocap/*` and the port is
 `settings.apis.mocaptools.port`.
 
