@@ -45,6 +45,7 @@ import { redactSecrets, restoreRedactedSecrets, validateSettingsPatch } from './
 import * as pgEmbedded from './pgEmbedded.js';
 import { mountAuth, resolveJwtSecret, seedAdminFromEnv } from './auth.js';
 import { findUncoveredAssetDirectories, mountLocalOnlyGuard } from './serverMode.js';
+import { planComfySubfolders, planSetupFiles } from './setupManifest.js';
 import { mountOriginGuard } from './originGuard.js';
 import { isGatewayActive, mountGateway } from './gateway.js';
 import { isNetworkOptIn, listenOnHosts, mountLocalAccessGate, resolveAccessToken, resolveBindHosts } from './localAccess.js';
@@ -12026,17 +12027,6 @@ async function fileSizeOrNull(targetPath) {
   }
 }
 
-function resolveComfySubPath(comfyPath, relativePath, modelsPath) {
-  const normalizedRelative = String(relativePath || '').replace(/^[/\\]+/, '');
-  if (modelsPath) {
-    const afterModels = normalizedRelative.replace(/^models[/\\]?/, '');
-    if (afterModels !== normalizedRelative) {
-      return path.join(modelsPath, afterModels);
-    }
-  }
-  return path.join(comfyPath, normalizedRelative);
-}
-
 // Multi-GB model files from Hugging Face's CDN regularly stall or drop mid-stream
 // (undici's UND_ERR_BODY_TIMEOUT after 5 silent minutes, ECONNRESET, "terminated").
 // So the `.part` file is never thrown away on a network error: each attempt asks
@@ -12164,7 +12154,8 @@ async function downloadFileWithProgress(url, destinationPath, onChunk, onRetry) 
   }
 }
 
-async function runSetupDownloads(jobId, comfyPath, files, modelsPath) {
+// `files` comes from planSetupFiles: manifest entries with a checked destinationPath.
+async function runSetupDownloads(jobId, files) {
   const totalExpectedBytes = files.reduce((sum, file) => sum + (Number(file.expectedBytes) || 0), 0);
   let cumulativeCompletedBytes = 0;
 
@@ -12181,7 +12172,7 @@ async function runSetupDownloads(jobId, comfyPath, files, modelsPath) {
 
   for (let index = 0; index < files.length; index += 1) {
     const file = files[index];
-    const destinationPath = resolveComfySubPath(comfyPath, path.join(file.relativeDir, file.fileName), modelsPath);
+    const { destinationPath } = file;
 
     try {
       await fs.mkdir(path.dirname(destinationPath), { recursive: true });
@@ -12481,10 +12472,12 @@ app.post('/api/setup/check-comfy-path', async (req, res) => {
       }
     }
 
-    const config = await loadSetupConfig();
+    const plan = planComfySubfolders(await loadSetupConfig(), { comfyPath, modelsPath });
+    if (!plan.ok) {
+      return res.status(plan.status).json({ error: plan.error });
+    }
     const created = [];
-    for (const relativePath of Object.values(config.ComfyUIPaths || {})) {
-      const target = resolveComfySubPath(comfyPath, relativePath, modelsPath);
+    for (const { relativePath, target } of plan.folders) {
       if (!(await pathExists(target))) {
         await fs.mkdir(target, { recursive: true });
         created.push(relativePath);
@@ -12508,13 +12501,17 @@ app.post('/api/setup/check-files', async (req, res) => {
       return res.status(400).json({ error: 'comfyPath is required' });
     }
 
+    const plan = planSetupFiles(await loadSetupConfig(), { comfyPath, modelsPath, files });
+    if (!plan.ok) {
+      return res.status(plan.status).json({ error: plan.error });
+    }
+
     const results = [];
-    for (const file of files) {
-      const absPath = resolveComfySubPath(comfyPath, path.join(file.relativeDir || '', file.fileName || ''), modelsPath);
-      const size = await fileSizeOrNull(absPath);
+    for (const file of plan.files) {
+      const size = await fileSizeOrNull(file.destinationPath);
       results.push({
-        relativeDir: file.relativeDir || '',
-        fileName: file.fileName || '',
+        relativeDir: file.relativeDir,
+        fileName: file.fileName,
         exists: size !== null && size > 0,
         sizeBytes: size
       });
@@ -12543,10 +12540,15 @@ app.post('/api/setup/download', async (req, res) => {
       return res.json({ jobId });
     }
 
+    const plan = planSetupFiles(await loadSetupConfig(), { comfyPath, modelsPath, files });
+    if (!plan.ok) {
+      return res.status(plan.status).json({ error: plan.error });
+    }
+
     const jobId = randomUUID();
     getSetupDownloadJob(jobId);
 
-    runSetupDownloads(jobId, comfyPath, files, modelsPath).catch(err => {
+    runSetupDownloads(jobId, plan.files).catch(err => {
       console.error('[setup] download job crashed:', err);
       publishSetupDownloadProgress(jobId, { status: 'error', error: err.message || String(err) });
     });
