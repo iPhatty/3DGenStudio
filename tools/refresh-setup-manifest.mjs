@@ -9,8 +9,13 @@
 // keeps a release from shipping a manifest this tool hasn't pinned.
 //
 // Run it after adding or updating a model, review the diff, and commit it.
-// Nothing new upstream means no diff. Hosts it doesn't know are listed and left
-// alone (exit 1), never guessed at.
+// Nothing new upstream means no diff. Hosts it doesn't know, and files it can't
+// get a sha256 for, are listed and left alone (exit 1), never guessed at; the
+// entries it could pin are still written.
+//
+// A pinned URL no longer says which branch it came from, so later refreshes
+// follow the provider's default branch. A model that must track another branch
+// can't be refreshed by this tool once pinned.
 //
 //   node tools/refresh-setup-manifest.mjs
 //   HF_TOKEN=hf_... node tools/refresh-setup-manifest.mjs   (gated repos)
@@ -18,8 +23,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { enumerateManifestFiles } from '../setupManifest.js';
-import { pinUrl, providerForUrl, rewriteManifestText } from './setup-manifest-pins.mjs';
+import { enumerateManifestFiles, manifestEntryPinProblems } from '../setupManifest.js';
+import { isCommitSha, pinUrl, providerForUrl, rewriteManifestText } from './setup-manifest-pins.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST_PATH = path.join(ROOT, 'setup', 'setup.json');
@@ -114,18 +119,24 @@ for (const { provider, repo, branch, files } of groups.values()) {
   const adapter = ADAPTERS[provider];
   try {
     const commit = await adapter.headCommit(repo, branch);
-    if (!/^[0-9a-f]{40}$/.test(commit || '')) throw new Error(`${provider} returned no commit for ${repo}@${branch}`);
+    if (!isCommitSha(commit)) throw new Error(`${provider} returned no commit for ${repo}@${branch}`);
     const found = await adapter.filesAt(repo, commit, [...new Set(files.map(file => file.filePath))]);
     for (const { url, filePath } of files) {
       const info = found.get(filePath);
       if (!info) {
         failures.push(`${url}: ${filePath} is not in ${repo}@${commit}`);
-      } else if (info.problem) {
+        continue;
+      }
+      if (info.problem) {
         failures.push(`${url}: ${info.problem}`);
-      } else if (!/^[0-9a-f]{64}$/.test(info.sha256) || !Number.isSafeInteger(info.bytes) || info.bytes <= 0) {
-        failures.push(`${url}: ${provider} returned an unusable sha256/size (${info.sha256}, ${info.bytes})`);
+        continue;
+      }
+      const update = { Url: pinUrl(url, commit), Sha256: info.sha256, Bytes: info.bytes };
+      const problems = manifestEntryPinProblems(update);
+      if (problems.length) {
+        failures.push(`${url}: ${provider} returned an unusable sha256/size (${problems.join('; ')})`);
       } else {
-        updates.set(url, { Url: pinUrl(url, commit), Sha256: info.sha256, Bytes: info.bytes });
+        updates.set(url, update);
       }
     }
     console.log(`${provider} ${repo}@${branch} -> ${commit} (${files.length} file${files.length === 1 ? '' : 's'})`);

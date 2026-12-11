@@ -9,6 +9,10 @@
 
 const COMMIT_PATTERN = /^[0-9a-f]{40}$/;
 
+export function isCommitSha(value) {
+  return typeof value === 'string' && COMMIT_PATTERN.test(value);
+}
+
 // Hosts the refresh tool knows how to ask for a commit, a sha256 and a size.
 // Anything else is reported by the tool, never guessed at.
 const PROVIDERS = [
