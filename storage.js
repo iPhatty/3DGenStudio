@@ -342,11 +342,10 @@ export const DEFAULT_SETTINGS = {
     },
     custom: []
   },
-  // MCP automation endpoint (POST /mcp on the backend). With no token set,
-  // only loopback clients may connect; a token allows remote MCP clients.
+  // MCP automation endpoint (POST /mcp on the backend), for clients on this
+  // machine only.
   mcp: {
-    enabled: true,
-    token: ''
+    enabled: true
   },
   // The Workspace "Animate" agent. provider: anthropic | openai | compatible
   // (any OpenAI-compatible server: LM Studio, Ollama, vLLM...) | claude_code |

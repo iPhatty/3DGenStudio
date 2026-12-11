@@ -4,9 +4,8 @@
 // lives in the app's database, so no session bookkeeping is needed, and
 // progress notifications still stream on the POST response's SSE leg.
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { isLoopbackAddress } from '../localAccess.js';
 import { buildMcpServer } from './index.js';
-
-const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 export function mountMcp(app, { baseUrl, getSettings, notifyMutation }) {
   const handler = async (req, res) => {
@@ -18,23 +17,14 @@ export function mountMcp(app, { baseUrl, getSettings, notifyMutation }) {
         return res.status(404).json({ error: 'MCP server is disabled in Settings' });
       }
 
-      const token = String(mcpSettings.token || '');
-      if (token) {
-        if (req.headers.authorization !== `Bearer ${token}`) {
-          return res.status(401).json({
-            jsonrpc: '2.0',
-            error: { code: -32001, message: 'Unauthorized: invalid or missing bearer token' },
-            id: null
-          });
-        }
-      } else if (!LOOPBACK_ADDRESSES.has(req.socket.remoteAddress)) {
-        // Without a token, only local clients may connect. The backend is
-        // loopback-only unless GENSTUDIO_HOST exposes it, and /mcp is exempt
-        // from that mode's access token, so this rule is all that guards it.
-        // Set settings.mcp.token to allow remote access.
+      // Callers on this machine only, with no token that opens it to others
+      // (docs/adr/0001-local-install-is-loopback-only.md). The backend already
+      // listens on loopback alone; this keeps /mcp shut if that ever changes.
+      // A remote client tunnels to localhost instead.
+      if (!isLoopbackAddress(req.socket.remoteAddress)) {
         return res.status(403).json({
           jsonrpc: '2.0',
-          error: { code: -32002, message: 'Forbidden: remote access requires a bearer token (settings.mcp.token)' },
+          error: { code: -32002, message: 'Forbidden: the MCP endpoint only accepts clients on this machine' },
           id: null
         });
       }

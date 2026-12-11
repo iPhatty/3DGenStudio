@@ -1,5 +1,5 @@
-// Secrets in the app settings (third-party API keys, the MCP token, custom API
-// auth headers) are only ever used server-side, so they never leave the backend:
+// Secrets in the app settings (third-party API keys, custom API auth headers)
+// are only ever used server-side, so they never leave the backend:
 // /api/settings and the MCP settings tools mask them on read, and a masked
 // object posted back keeps the stored values instead of writing the mask.
 // Internal getSettings() callers still see the real values.
