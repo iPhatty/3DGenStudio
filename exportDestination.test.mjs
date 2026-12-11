@@ -142,6 +142,17 @@ test('with no approved folders set, an MCP write goes inside the default folder,
   });
 });
 
+test('the first MCP write into the default folder creates it', async () => {
+  await withScratch(async ({ root }) => {
+    const homedir = path.join(root, 'home');
+    const fallback = path.join(homedir, 'Documents', '3D Gen Studio Exports');
+    const destination = await planExportDestination(fallback, { fromMcp: true, settings: null, homedir });
+    assert.equal(destination.ok, true, destination.error);
+    assert.deepEqual(await writeExportFiles(destination, [file('first.glb', 'x')]), ['first.glb']);
+    assert.equal(await fs.readFile(path.join(fallback, 'first.glb'), 'utf8'), 'x');
+  });
+});
+
 const file = (name, text) => ({ name, buffer: Buffer.from(text) });
 
 async function mcpDestination(folder, settings) {
