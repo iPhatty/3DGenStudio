@@ -19,9 +19,9 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
-# Network — uvicorn binds here. 0.0.0.0 makes the service reachable from the
-# machine running Node when they are different hosts.
-HOST: str = os.environ.get("MESHTOOLS_HOST", "0.0.0.0")
+# Network — uvicorn binds here. Loopback by default: the service has no
+# authentication. Set MESHTOOLS_HOST (e.g. 0.0.0.0) to serve another machine.
+HOST: str = os.environ.get("MESHTOOLS_HOST", "127.0.0.1")
 PORT: int = _env_int("MESHTOOLS_PORT", 8200)
 
 # CORS — the Node backend calls this service server-to-server, so the browser

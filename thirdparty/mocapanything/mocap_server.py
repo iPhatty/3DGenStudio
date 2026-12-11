@@ -29,7 +29,10 @@ once per rig, not once per clip.
 
 Run it from THIS directory, inside the MoCapAnything venv:
 
-    python mocap_server.py         # binds MOCAP_HOST:MOCAP_PORT (0.0.0.0:8401)
+    python mocap_server.py         # binds MOCAP_HOST:MOCAP_PORT (127.0.0.1:8401)
+
+The default is loopback because the service has no authentication; set
+MOCAP_HOST=0.0.0.0 to let other computers use it.
 """
 from __future__ import annotations
 
@@ -54,7 +57,7 @@ from fastapi.responses import StreamingResponse       # noqa: E402
 
 app = FastAPI(title="3D Gen Studio — MoCapAnything")
 
-HOST = os.environ.get("MOCAP_HOST", "0.0.0.0")
+HOST = os.environ.get("MOCAP_HOST", "127.0.0.1")
 PORT = int(os.environ.get("MOCAP_PORT", "8401"))
 
 _SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}

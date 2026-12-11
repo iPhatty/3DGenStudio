@@ -16,7 +16,11 @@ TMP_CKPT_DIR = "./tmp_ckpt"
 # Overridable so a short-lived "cold" rig worker can run its own bpy_server on a
 # different port without colliding with a warm in-process one (see rig_server.py).
 BPY_PORT = int(os.environ.get("BPY_PORT", "59876"))
-BPY_SERVER = f"http://localhost:{BPY_PORT}"
+# Loopback only: the bpy_server unpickles whatever it is sent (torch.load), and
+# only the rig worker on this machine talks to it. The client uses the same
+# address, so "localhost" can't send it to ::1 first.
+BPY_HOST = "127.0.0.1"
+BPY_SERVER = f"http://{BPY_HOST}:{BPY_PORT}"
 
 @dataclass
 class TensorPacket:

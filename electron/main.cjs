@@ -594,10 +594,6 @@ async function resolveConfiguredPort(svc, fallback) {
   const api = settings?.apis?.[svc.settingsKey] || {};
   const p = Number(api.port);
   svc.port = Number.isFinite(p) && p > 0 ? p : fallback;
-  // Loopback unless the user opted into serving other computers (a GPU machine
-  // used by a frontend elsewhere). Read at start time like the port, so a change
-  // applies on the next start.
-  svc.host = api.allowNetwork ? '0.0.0.0' : '127.0.0.1';
   return api;
 }
 
@@ -627,19 +623,6 @@ function ownAddresses() {
   const out = new Set();
   for (const list of Object.values(os.networkInterfaces())) {
     for (const a of list || []) out.add(String(a.address).toLowerCase());
-  }
-  return out;
-}
-
-// The addresses other computers on the LAN can use to reach this one — shown
-// next to "Allow other computers to connect" so the user knows what to type on
-// the other machine.
-function lanAddresses() {
-  const out = [];
-  for (const list of Object.values(os.networkInterfaces())) {
-    for (const a of list || []) {
-      if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) out.push(a.address);
-    }
   }
   return out;
 }
@@ -688,9 +671,9 @@ async function probeRemote(target, healthPath = '/health', timeoutMs = 4000) {
 
 function remoteUnreachableMessage(svc, target, error) {
   return `Can't reach ${svc.label} at ${target.address} (${error}). It runs on another computer, so `
-    + `3D Gen Studio can't start it from here: on that computer, start it in Settings → Mesh Tools → `
-    + `${svc.label} and turn on "Allow other computers to connect", and make sure its firewall lets `
-    + `port ${target.address.split(':').pop()} through.`;
+    + `3D Gen Studio can't start it from here: on that computer, start the service by hand so it listens `
+    + `on an address this one can reach (the desktop app there keeps it on loopback), and make sure its `
+    + `firewall lets port ${target.address.split(':').pop()} through.`;
 }
 
 // Last remote target and health per service, refreshed by services:status, so
@@ -720,7 +703,7 @@ function serviceRegistry() {
       },
       start(port) {
         return startPythonServer({
-          serviceDir: PYTHON_DIR, venvDir: PY_VENV, port, host: this.host, gpu: this.gpu,
+          serviceDir: PYTHON_DIR, venvDir: PY_VENV, port, gpu: this.gpu,
           logStream: openLogStream('python.log'), log,
         });
       },
@@ -733,7 +716,7 @@ function serviceRegistry() {
       },
       start(port) {
         return startSkintokens({
-          serviceDir: SKINTOKENS_DIR, venvDir: RIG_VENV, dataDir: RIG_DATA, port, host: this.host, gpu: this.gpu,
+          serviceDir: SKINTOKENS_DIR, venvDir: RIG_VENV, dataDir: RIG_DATA, port, gpu: this.gpu,
           logStream: openLogStream('rig.log'), log,
         });
       },
@@ -752,7 +735,7 @@ function serviceRegistry() {
       start(port) {
         return startKimodo({
           serviceDir: KIMODO_DIR, venvDir: MOTION_VENV, dataDir: MOTION_DATA,
-          modelsDir: this.modelsDir, llamaBase: LLAMA_BASE, port, host: this.host, gpu: this.gpu,
+          modelsDir: this.modelsDir, llamaBase: LLAMA_BASE, port, gpu: this.gpu,
           logStream: openLogStream('kimodo.log'), log,
         });
       },
@@ -771,7 +754,7 @@ function serviceRegistry() {
       start(port) {
         return startMocap({
           serviceDir: MOCAP_DIR, venvDir: MOCAP_VENV, dataDir: MOCAP_DATA,
-          modelsDir: this.modelsDir, port, host: this.host, gpu: this.gpu,
+          modelsDir: this.modelsDir, port, gpu: this.gpu,
           logStream: openLogStream('mocap.log'), log,
         });
       },
@@ -898,7 +881,7 @@ function ensureLocal(name, svc) {
     adopted.delete(name); // this one is ours from here on
     svc.port = port;
 
-    log(`Starting ${name} service on demand (port ${port}${svc.host === '0.0.0.0' ? ', open to other computers' : ''})`);
+    log(`Starting ${name} service on demand (port ${port})`);
     const handle = svc.start(port);
     handles[name] = handle;
 
@@ -978,13 +961,13 @@ function registerServicesIpc() {
   // Where would this URL/port send the service, and does it answer there? Takes
   // the values from the Settings form (possibly unsaved) so the form can switch
   // between its local controls and the remote status as the user types.
-  // Resolves { ok, remote: false, lanAddresses } for this machine, or
+  // Resolves { ok, remote: false } for this machine, or
   // { ok, remote: true, address, reachable, error } for another one.
   ipcMain.handle('services:target', async (_e, { name, url, port } = {}) => {
     const svc = SERVICES?.[name];
     if (!svc?.remoteCapable) return { ok: false, error: `Unknown service: ${name}` };
     const target = remoteTarget({ url, port }, svc.defaultPort);
-    if (!target) return { ok: true, remote: false, lanAddresses: lanAddresses() };
+    if (!target) return { ok: true, remote: false };
     const probe = await probeRemote(target, svc.healthPath);
     remoteState[name] = { address: target.address, reachable: probe.ok };
     return { ok: true, remote: true, address: target.address, reachable: probe.ok, error: probe.error || null };

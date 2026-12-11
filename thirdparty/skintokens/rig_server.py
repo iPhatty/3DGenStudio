@@ -24,7 +24,10 @@ requests and the two dependency sets never collide.
 Run it from THIS directory (the bpy_server.py launch + checkpoint paths are
 relative), inside the SkinTokens venv:
 
-    python rig_server.py            # binds RIGTOOLS_HOST:RIGTOOLS_PORT (default 0.0.0.0:8300)
+    python rig_server.py            # binds RIGTOOLS_HOST:RIGTOOLS_PORT (default 127.0.0.1:8300)
+
+The default is loopback because the service has no authentication; set
+RIGTOOLS_HOST=0.0.0.0 to let other computers use it.
 
 Prerequisite (run once): ``python download.py --model``.
 """
@@ -71,7 +74,7 @@ from fastapi.responses import StreamingResponse
 
 from rig import DEFAULT_MODEL_CKPT, RENAME_BONES_CHOICES, BpyServer, RigPipeline
 
-HOST = os.environ.get("RIGTOOLS_HOST", "0.0.0.0")
+HOST = os.environ.get("RIGTOOLS_HOST", "127.0.0.1")
 PORT = int(os.environ.get("RIGTOOLS_PORT", "8300") or "8300")
 MODEL_CKPT = os.environ.get("RIGTOOLS_MODEL_CKPT", DEFAULT_MODEL_CKPT)
 HF_PATH = os.environ.get("RIGTOOLS_HF_PATH") or None

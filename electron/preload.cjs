@@ -28,7 +28,7 @@ contextBridge.exposeInMainWorld('genStudioServices', {
   status: () => ipcRenderer.invoke('services:status'),
   // Does this URL/port (straight from the Settings form) name another computer,
   // and does the service answer there? -> { ok, remote, address, reachable,
-  // error, lanAddresses }. name: 'meshtools' | 'rigging' | 'motion' | 'mocap'.
+  // error }. name: 'meshtools' | 'rigging' | 'motion' | 'mocap'.
   target: (name, url, port) => ipcRenderer.invoke('services:target', { name, url, port }),
   // Re-point apis.comfyui.* at the managed install. Resolves { ok, port, path,
   // modelsPath } or { ok: false, error }.

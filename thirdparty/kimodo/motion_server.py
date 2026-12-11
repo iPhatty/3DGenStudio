@@ -29,7 +29,10 @@ No exception, just quietly worse motion. The rigging venv is on transformers
 
 Run it from THIS directory, inside the Kimodo venv:
 
-    python motion_server.py         # binds KIMODO_HOST:KIMODO_PORT (0.0.0.0:8400)
+    python motion_server.py         # binds KIMODO_HOST:KIMODO_PORT (127.0.0.1:8400)
+
+The default is loopback because the service has no authentication; set
+KIMODO_HOST=0.0.0.0 to let other computers use it.
 
 Prerequisite (run once): ``python download.py``.
 """
@@ -60,7 +63,7 @@ from kimodo_paths import CHECKPOINT_DIR, DATA_DIR as _DATA_DIR, MODEL_NAME  # no
 
 _DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-HOST = os.environ.get("KIMODO_HOST", "0.0.0.0")
+HOST = os.environ.get("KIMODO_HOST", "127.0.0.1")
 PORT = int(os.environ.get("KIMODO_PORT", "8400") or "8400")
 CACHE_DIR = Path(os.environ.get("KIMODO_CACHE_DIR") or (_DATA_DIR / "cache" / "text-embeddings")).resolve()
 
