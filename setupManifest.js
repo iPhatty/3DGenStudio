@@ -1,5 +1,5 @@
 // Setup manifest gate: which files the /api/setup/* routes may download or
-// stat, and where they may put them.
+// stat, where they may put them, and what their bytes must hash to.
 //
 // The Setup Wizard builds its download list from setup/setup.json and sends
 // { relativeDir, fileName, url, expectedBytes } per file. Those values arrive in
@@ -186,4 +186,56 @@ export function planComfySubfolders(manifest, { comfyPath, modelsPath }, pathApi
     .map(relativePath => ({ relativePath, target: resolveComfySubPath(comfyPath, relativePath, modelsPath, pathApi) }));
   return refuseOutsideRoot(root, folders, folder => folder.target, folder => folder.relativePath, pathApi)
     || { ok: true, folders };
+}
+
+// Pinning: every downloadable entry names an immutable upstream commit in its
+// Url ("/resolve/<40-hex sha>/") and records the file's sha256 and exact size,
+// so the downloader can refuse bytes that aren't the ones the manifest was
+// built from. tools/refresh-setup-manifest.mjs writes these fields;
+// tools/check-setup-manifest.mjs fails a release build without them.
+const SHA256_PATTERN = /^[0-9a-f]{64}$/;
+const PINNED_URL_PATTERN = /\/resolve\/[0-9a-f]{40}\//;
+
+function isSha256(value) {
+  return typeof value === 'string' && SHA256_PATTERN.test(value);
+}
+
+function isByteCount(value) {
+  return Number.isSafeInteger(value) && value > 0;
+}
+
+export function isPinnedUrl(url) {
+  if (typeof url !== 'string') return false;
+  try {
+    return PINNED_URL_PATTERN.test(new URL(url).pathname);
+  } catch {
+    return false;
+  }
+}
+
+export function manifestEntryPinProblems(entry) {
+  const problems = [];
+  if (!isSha256(entry?.Sha256)) {
+    problems.push(entry?.Sha256 == null ? 'no Sha256' : 'Sha256 is not 64 lowercase hex characters');
+  }
+  if (!isByteCount(entry?.Bytes)) {
+    problems.push(entry?.Bytes == null ? 'no Bytes' : 'Bytes is not a positive integer');
+  }
+  if (!isPinnedUrl(entry?.Url)) {
+    problems.push('Url is not pinned to a commit (expected /resolve/<40-hex commit>/)');
+  }
+  return problems;
+}
+
+export function findManifestPinProblems(manifest) {
+  return enumerateManifestFiles(manifest)
+    .map(file => ({ ...file, problems: manifestEntryPinProblems(file.entry) }))
+    .filter(file => file.problems.length > 0);
+}
+
+// What a downloaded file must hash to and weigh, or null when the entry doesn't
+// say (an unpinned manifest; check:setup keeps those out of release builds).
+export function expectedContentOf(entry) {
+  if (!isSha256(entry?.Sha256) || !isByteCount(entry?.Bytes)) return null;
+  return { sha256: entry.Sha256, bytes: entry.Bytes };
 }

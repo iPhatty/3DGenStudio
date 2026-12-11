@@ -6,7 +6,10 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {
   enumerateManifestFiles,
+  expectedContentOf,
+  findManifestPinProblems,
   isInside,
+  manifestEntryPinProblems,
   matchRequestedFiles,
   planComfySubfolders,
   planSetupFiles
@@ -266,6 +269,81 @@ test('a ComfyUIPaths dir outside the models folder fails the subfolder plan', ()
   assert.equal(plan.ok, false);
   assert.equal(plan.status, 400);
   assert.match(plan.error, /Startup/);
+});
+
+const COMMIT = '2c31ccd392b367a6637841a143813320a02dff55';
+const SHA256 = '053e2cf11059e9f5091c03853025b18bc64d18fff4426b1a17da09ed29cc09c9';
+const PINNED = {
+  FileName: 'qwen-image-2.1-Q2_K.gguf',
+  Url: `https://huggingface.co/unsloth/Qwen-Image-2.1-GGUF/resolve/${COMMIT}/qwen-image-2.1-Q2_K.gguf?download=true`,
+  Size: 2.5,
+  Sha256: SHA256,
+  Bytes: 2466137824
+};
+
+test('a pinned entry with a sha256 and exact bytes has no pin problems', () => {
+  assert.deepEqual(manifestEntryPinProblems(PINNED), []);
+});
+
+test('an entry without Sha256 or Bytes is reported for both', () => {
+  const { Sha256: _sha, Bytes: _bytes, ...bare } = PINNED;
+  const problems = manifestEntryPinProblems(bare);
+  assert.equal(problems.length, 2);
+  assert.match(problems[0], /Sha256/);
+  assert.match(problems[1], /Bytes/);
+});
+
+test('a malformed sha256 is reported: wrong length, uppercase, non-hex', () => {
+  for (const Sha256 of ['abc', SHA256.toUpperCase(), `${SHA256.slice(0, 63)}g`, `${SHA256}0`]) {
+    const problems = manifestEntryPinProblems({ ...PINNED, Sha256 });
+    assert.equal(problems.length, 1, Sha256);
+    assert.match(problems[0], /Sha256/);
+  }
+});
+
+test('Bytes must be a positive integer', () => {
+  for (const Bytes of [0, -1, 1.5, '2466137824', null]) {
+    const problems = manifestEntryPinProblems({ ...PINNED, Bytes });
+    assert.equal(problems.length, 1, String(Bytes));
+    assert.match(problems[0], /Bytes/);
+  }
+});
+
+test('a Url on a moving branch is reported, a Url on a 40-hex commit is not', () => {
+  for (const Url of [
+    'https://huggingface.co/unsloth/Qwen-Image-2.1-GGUF/resolve/main/qwen-image-2.1-Q2_K.gguf?download=true',
+    'https://www.modelscope.ai/models/Yibo-Zhang/UltraTex/resolve/master/flux2/decoder.pt?view=false',
+    `https://huggingface.co/unsloth/Qwen-Image-2.1-GGUF/resolve/${COMMIT.slice(0, 39)}/x.gguf`,
+    `https://huggingface.co/unsloth/Qwen-Image-2.1-GGUF/blob/${COMMIT}/x.gguf`
+  ]) {
+    const problems = manifestEntryPinProblems({ ...PINNED, Url });
+    assert.equal(problems.length, 1, Url);
+    assert.match(problems[0], /commit/);
+  }
+  assert.deepEqual(manifestEntryPinProblems({
+    ...PINNED,
+    Url: `https://www.modelscope.ai/models/Yibo-Zhang/UltraTex/resolve/${COMMIT}/flux2/decoder.pt?view=false`
+  }), []);
+});
+
+test('the manifest pin check names each offending file with its pack and folder', () => {
+  const manifest = {
+    ComfyUIPaths: { DiffusionModels: 'models/diffusion_models', VAE: 'models/vae' },
+    Models: [{ Name: 'Qwen', DiffusionModels: { Q2: PINNED }, VAE: [{ ...PINNED, FileName: 'vae.safetensors', Sha256: undefined }] }]
+  };
+  const offenders = findManifestPinProblems(manifest);
+  assert.equal(offenders.length, 1);
+  assert.equal(offenders[0].pack, 'Qwen');
+  assert.equal(offenders[0].relativeDir, 'models/vae');
+  assert.equal(offenders[0].fileName, 'vae.safetensors');
+  assert.match(offenders[0].problems.join(' '), /Sha256/);
+});
+
+test('expected content comes from Sha256 and Bytes, or is null when either is unusable', () => {
+  assert.deepEqual(expectedContentOf(PINNED), { sha256: SHA256, bytes: 2466137824 });
+  assert.equal(expectedContentOf({ ...PINNED, Sha256: 'abc' }), null);
+  assert.equal(expectedContentOf({ ...PINNED, Bytes: undefined }), null);
+  assert.equal(expectedContentOf(undefined), null);
 });
 
 for (const [name, fn] of queued) {

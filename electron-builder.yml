@@ -66,6 +66,9 @@ files:
   # Which files the Setup Wizard routes (/api/setup/*) may download and where
   # they may put them. Same rule as meshPivot.js: server.js imports it.
   - setupManifest.js
+  # The Setup Wizard's model downloader, which checks each file's sha256
+  # against the manifest. Same rule as meshPivot.js: server.js imports it.
+  - setupDownload.js
   # Multi-user server mode. Same rule again: server.js imports all five
   # statically, so omitting any one is an instant ERR_MODULE_NOT_FOUND at
   # startup. auth.js (users/JWT), serverMode.js (which routes exist in which

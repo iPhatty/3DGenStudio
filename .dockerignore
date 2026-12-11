@@ -35,6 +35,7 @@
 !meshNormals.js
 !exportAllowlist.js
 !setupManifest.js
+!setupDownload.js
 
 # mcp/ is imported statically by server.js, so it must resolve even though the
 # /mcp route is not mounted in server mode.
