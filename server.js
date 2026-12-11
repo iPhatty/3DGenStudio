@@ -39,6 +39,7 @@ import { addMissingNormals } from './meshNormals.js';
 import { previewResponseBody, renderVfxFrames } from './vfxPreview.js';
 import { transferRig } from './meshRigTransfer.js';
 import { runAgent, providerStatus as agentProviderStatus, cancelRun as cancelAgentRun, postArtifact as postAgentArtifact } from './agent/index.js';
+import { redactSecrets, restoreRedactedSecrets, validateSettingsPatch } from './settingsSecrets.js';
 // The self-managed PostgreSQL for a shared server that is not running Docker.
 import * as pgEmbedded from './pgEmbedded.js';
 import { mountAuth, resolveJwtSecret, seedAdminFromEnv } from './auth.js';
@@ -11823,19 +11824,24 @@ app.post('/api/tasks', async (req, res) => {
   }
 });
 
+// Secrets never leave the backend: responses are masked, and a masked value
+// posted back keeps the stored one (see settingsSecrets.js).
 app.get('/api/settings', async (req, res) => {
   try {
-    res.json(await getSettings());
+    res.json(redactSecrets(await getSettings()));
   } catch {
     res.status(500).json({ error: 'Failed to read settings' });
   }
 });
 
 app.post('/api/settings', async (req, res) => {
+  const invalid = validateSettingsPatch(req.body);
+  if (invalid) return res.status(400).json({ error: invalid });
   try {
     const currentSettings = await getSettings();
-    const nextSettings = mergeDeep(currentSettings || DEFAULT_SETTINGS, req.body);
-    res.json(await saveSettings(nextSettings));
+    const patch = restoreRedactedSecrets(req.body, currentSettings);
+    const nextSettings = mergeDeep(currentSettings || DEFAULT_SETTINGS, patch);
+    res.json(redactSecrets(await saveSettings(nextSettings)));
   } catch {
     res.status(500).json({ error: 'Failed to update settings' });
   }
