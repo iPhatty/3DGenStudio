@@ -345,7 +345,7 @@ function bindable(port, host) {
 // 0.0.0.0:8200 is INVISIBLE to a 127.0.0.1 probe, which happily succeeds — and
 // the service then dies on EADDRINUSE seconds later, looking like a startup
 // hang rather than a port clash. The app has services of both kinds: the Node
-// backend binds 127.0.0.1 and ::1 (or every interface, with GENSTUDIO_HOST), the
+// backend binds 127.0.0.1 and ::1 (every interface in server mode), the
 // Python services bind 127.0.0.1 only — and other programs bind anything. So a
 // port only counts as free when nothing holds any of these.
 const PROBE_HOSTS = ['0.0.0.0', '127.0.0.1', '::', '::1'];

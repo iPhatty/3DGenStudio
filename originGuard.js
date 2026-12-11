@@ -19,11 +19,8 @@
 // Local mode also pins the Host header to loopback. That is the DNS-rebinding
 // defence: a page on attacker.example that re-points its own name at 127.0.0.1
 // is "same-origin" with itself as far as the browser is concerned, and only the
-// Host header gives it away. Skipped when the user opted the backend in to
-// network access: the access gate (localAccess.js) then demands the token from
-// any caller not addressing a loopback Host, rebound pages included. Also
-// skipped in server mode, which
-// sits behind reverse proxies with arbitrary hostnames.
+// Host header gives it away. Server mode skips it: it sits behind reverse
+// proxies with arbitrary hostnames.
 import cors from 'cors';
 import process from 'node:process';
 
@@ -104,7 +101,7 @@ function hostnameOf(host) {
  * The one allowlist. Drives both the guard (may this request run at all?) and
  * the cors middleware (may the page read the response?).
  *
- * `config` is { mode, networkOptIn, nodeEnv, allowedOrigins, publicBaseUrl }
+ * `config` is { mode, nodeEnv, allowedOrigins, publicBaseUrl }
  * where allowedOrigins is the raw GENSTUDIO_ALLOWED_ORIGINS string.
  */
 export function isAllowedOrigin(origin, req, config) {
@@ -119,7 +116,7 @@ export function isAllowedOrigin(origin, req, config) {
  * { allowed: false, status, error }.
  */
 export function evaluateRequest(req, config) {
-  if (config.mode !== 'server' && !config.networkOptIn) {
+  if (config.mode !== 'server') {
     const host = header(req, 'host');
     if (!LOOPBACK_HOSTNAMES.has(hostnameOf(host))) {
       return {
@@ -159,10 +156,9 @@ export function evaluateRequest(req, config) {
 // Mount FIRST, ahead of the local-only guard, the gateway, the body parsers and
 // auth, so a refused request never reaches anything. Also installs cors(), so
 // the allowlist above is the only one.
-export function mountOriginGuard(app, { mode, networkOptIn = false, env = process.env }) {
+export function mountOriginGuard(app, { mode, env = process.env }) {
   const config = {
     mode,
-    networkOptIn,
     nodeEnv: env.NODE_ENV,
     allowedOrigins: env.GENSTUDIO_ALLOWED_ORIGINS,
     publicBaseUrl: env.PUBLIC_BASE_URL

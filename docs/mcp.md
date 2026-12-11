@@ -14,11 +14,10 @@ No extra process is needed — it ships with the backend in both dev and the pac
 
 ### Security
 
-- **Local by default** — without a token, only clients on the same machine may connect.
-- **Remote access** — set a bearer token in settings (`mcp.token`); remote clients must send `Authorization: Bearer <token>`.
+- **This machine only** — only clients on the same machine may connect. There is no remote access: the local install listens on loopback only ([ADR 0001](adr/0001-local-install-is-loopback-only.md)). To use the tools from another computer, tunnel to this one over SSH (`ssh -L 3001:localhost:3001 you@this-machine`) or Tailscale (`tailscale serve`), so requests arrive on `localhost`.
 - **Disable** — set `mcp.enabled` to `false` in settings; the endpoint then returns 404.
 
-Settings live in the app database and can be changed via `POST /api/settings` with `{"mcp": {"enabled": true, "token": "..."}}` (or the Settings UI once exposed there).
+Settings live in the app database and can be changed via `POST /api/settings` with `{"mcp": {"enabled": false}}` (or the Settings UI once exposed there).
 
 ## Client setup
 
@@ -45,7 +44,7 @@ Add a custom connector (Settings → Connectors) with URL `http://localhost:3001
 
 The stdio bridge requires the app to be running. It finds the backend in this order:
 
-1. `GENSTUDIO_URL` — an explicit override, e.g. a backend on another machine.
+1. `GENSTUDIO_URL` — an explicit override, e.g. a backend on a non-default address.
 2. `PORT` — loopback on that port.
 3. `<data dir>/runtime.json` — written by the backend on startup with the port it
    actually bound. The desktop app moves the backend off 3001 when something else
@@ -74,28 +73,13 @@ Or add a workspace `.vscode/mcp.json` (VS Code uses the `servers` key, not `mcpS
 }
 ```
 
-Start it via the CodeLens in that file (or the MCP view), then open Copilot Chat, switch to **Agent** mode, and select the 3D Gen Studio tools in the tools (🔧) picker. For a token-protected/remote endpoint, add a header and prompt for the token:
-
-```json
-{
-  "servers": {
-    "3d-gen-studio": {
-      "type": "http",
-      "url": "http://localhost:3001/mcp",
-      "headers": { "Authorization": "Bearer ${input:genstudio-token}" }
-    }
-  },
-  "inputs": [
-    { "id": "genstudio-token", "type": "promptString", "description": "3D Gen Studio MCP token", "password": true }
-  ]
-}
-```
+Start it via the CodeLens in that file (or the MCP view), then open Copilot Chat, switch to **Agent** mode, and select the 3D Gen Studio tools in the tools (🔧) picker.
 
 A `stdio` server (`"type": "stdio"`, `"command": "node"`, `"args": ["C:/Git/3DGenStudio/mcp/stdio.js"]`) also works and requires the app to be running.
 
 ### ChatGPT (developer mode) / other clients
 
-Any client that supports Streamable HTTP MCP servers can connect to `http://localhost:3001/mcp` (remote clients need the bearer token, see Security).
+Any client that supports Streamable HTTP MCP servers can connect to `http://localhost:3001/mcp` from the same machine (see Security).
 
 ### MCP Inspector (debugging)
 
@@ -389,6 +373,6 @@ Two behaviours worth knowing:
 ## Limitations
 
 - The **Mesh Editor** modes that run in the browser (WebGL/canvas) are not exposed over MCP: sculpting, modeling, displace/boolean, painting, projection, applying baked maps to a material, and animation retargeting (Auto Rig -> Animations). Authoring *new* animations on any rigged mesh is available through the animation group. **Image Editor** pixel operations (crop, filters, shadow remover) are browser-only too. AI-driven alternatives: ComfyUI workflows (`run_workflow`), prompt-based edits (`edit_image`), and the mesh-tool services. Note that *running* a bake is available (`bake_mesh_maps`) — only applying the result to a material is not.
-- `update_settings` refuses to write any field whose key looks like an API key, secret, token, password, or credential. Reads are redacted, so a client that round-tripped a settings object would otherwise overwrite a real key with the redaction placeholder. Set credentials (including `mcp.token`) in the app's Settings dialog or with a direct `POST /api/settings`.
+- `update_settings` refuses to write any field whose key looks like an API key, secret, token, password, or credential. Reads are redacted, so a client that round-tripped a settings object would otherwise overwrite a real key with the redaction placeholder. Set credentials in the app's Settings dialog or with a direct `POST /api/settings`.
 - Not yet exposed: Brainstorming Boards, the Wiki, and tasks.
 - If the app UI is open in a browser while an MCP client mutates data, open Graph/Kanban pages refresh automatically via the app event stream; other pages may need a manual refresh.

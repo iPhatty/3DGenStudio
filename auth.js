@@ -14,8 +14,8 @@ import { promisify } from 'node:util';
 // server.js — the lint config does not assume Node globals.
 import { Buffer } from 'node:buffer';
 import process from 'node:process';
-// Which paths the gate below protects is shared with the local-mode access gate
-// (localAccess.js); see PROTECTED_PREFIXES and PUBLIC_PATHS in serverMode.js.
+// Which paths the gate below protects: see PROTECTED_PREFIXES and PUBLIC_PATHS
+// in serverMode.js.
 import { isAuthenticationRequired } from './serverMode.js';
 import {
   countUsers,

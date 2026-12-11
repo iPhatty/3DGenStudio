@@ -85,7 +85,7 @@ files:
   - pgEmbedded.js
   # Origin/Host guard mounted first by server.js. Same rule as meshPivot.js.
   - originGuard.js
-  # Loopback bind and the network access-token gate. Same rule as meshPivot.js.
+  # Where the backend listens (loopback only here). Same rule as meshPivot.js.
   - localAccess.js
   # Masks API keys in /api/settings and the MCP settings tools. server.js and
   # mcp/tools/settings.js import it statically - same rule as meshPivot.js.
