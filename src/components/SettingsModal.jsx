@@ -549,7 +549,7 @@ function ServiceConnection({ name, url, port, hostVar, children }) {
           This service runs on another computer, so it isn&apos;t installed or started from here,
           and requests from here don&apos;t start it. The desktop app keeps the services it starts
           private to its own computer, so on that computer start it by hand with <code>{hostVar}</code>
-          {' '}set to an address this one can reach (see the service&apos;s README). It has no
+          {' '}set to an address this one can reach. It has no
           password, so only do that on a network you trust. Save your changes here before using it.
         </p>
       </div>

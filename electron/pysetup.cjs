@@ -705,8 +705,8 @@ function killTree(pid) {
 
 // ---- Launchers -------------------------------------------------------------
 // Every service binds loopback only: they have no authentication, and the local
-// install never listens beyond this machine (docs/adr/0001). Set explicitly so
-// a *_HOST variable left in the app's own environment can't widen it.
+// install never listens beyond this machine. Set explicitly so a MESHTOOLS_HOST
+// (etc.) left in the app's own environment can't override it.
 const SERVICE_HOST = '127.0.0.1';
 
 function startPythonServer({ serviceDir, venvDir, port, gpu, logStream, log }) {
