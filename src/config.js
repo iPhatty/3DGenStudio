@@ -3,6 +3,10 @@
 // Set VITE_SERVER_ORIGIN at build/dev time to point the frontend at a backend
 // on another computer or port, e.g.
 //   VITE_SERVER_ORIGIN=http://192.168.1.50:3001
+// The backend refuses browser requests from origins it does not know, so the
+// UI's own origin must also be listed in the backend's GENSTUDIO_ALLOWED_ORIGINS
+// (comma-separated, e.g. http://192.168.1.60:5173), and the backend opted in to
+// network access.
 // An empty string ("") forces same-origin (relative) URLs.
 //
 // LEAVE IT UNSET FOR PRODUCTION BUILDS, including LAN servers. It is tempting

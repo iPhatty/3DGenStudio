@@ -20,6 +20,7 @@
 !auth.js
 !serverMode.js
 !gateway.js
+!originGuard.js
 !dataStore.js
 !uploadQueue.js
 !logs.js
