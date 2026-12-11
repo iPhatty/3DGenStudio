@@ -37,6 +37,14 @@ import { mountLogs } from './logs.js';
 import { moveGlbPivot, PIVOT_MODES } from './meshPivot.js';
 import { addMissingNormals } from './meshNormals.js';
 import { checkExportFiles } from './exportAllowlist.js';
+import {
+  createBundleFolder,
+  defaultExportFolder,
+  findMcpLockedSettings,
+  isMcpRequest,
+  planExportDestination,
+  writeExportFiles
+} from './exportDestination.js';
 import { previewResponseBody, renderVfxFrames } from './vfxPreview.js';
 import { transferRig } from './meshRigTransfer.js';
 import { runAgent, providerStatus as agentProviderStatus, cancelRun as cancelAgentRun, postArtifact as postAgentArtifact } from './agent/index.js';
@@ -6948,6 +6956,15 @@ function sanitizeProjectExportName(name, fallback = 'project') {
   return cleaned || fallback;
 }
 
+// Where a route may write the absolute `folder` from this request: as asked for
+// the UI; for the MCP tools only inside the approved folders, and without
+// overwriting (exportDestination.js). Every route that writes into a folder
+// named by the request goes through this.
+async function planRequestExportDestination(req, folder) {
+  const fromMcp = isMcpRequest(req);
+  return planExportDestination(folder, { fromMcp, settings: fromMcp ? await getSettings() : null });
+}
+
 async function readAppVersion() {
   try {
     // APP_DIR, not cwd: the desktop shell spawns this process with cwd set to the
@@ -6983,9 +7000,11 @@ app.post('/api/projects/:id/export', async (req, res) => {
 
     const { manifest, files } = await buildProjectExportPlan(projectId, await readAppVersion());
     const bundleName = sanitizeProjectExportName(requestedName || manifest.project.name, 'project');
-    const bundleDir = path.join(path.resolve(folder), bundleName);
-
-    await fs.mkdir(bundleDir, { recursive: true });
+    const destination = await planRequestExportDestination(req, folder);
+    if (!destination.ok) {
+      return res.status(destination.status).json({ error: destination.error });
+    }
+    const bundleDir = await createBundleFolder(destination, bundleName);
 
     let copied = 0;
     for (const file of files) {
@@ -7014,7 +7033,7 @@ app.post('/api/projects/:id/export', async (req, res) => {
     const message = err.code === 'EACCES'
       ? 'Access to the destination folder is denied.'
       : (err.message || 'Failed to export project');
-    res.status(err.message === 'Project not found' ? 404 : 500).json({ error: message });
+    res.status(err.message === 'Project not found' ? 404 : (err.status || 500)).json({ error: message });
   }
 });
 
@@ -8393,8 +8412,11 @@ app.post('/api/assets/:id/vfx-export', async (req, res) => {
       typeof req.body?.name === 'string' && req.body.name ? req.body.name : manifest.asset.name,
       'effect'
     );
-    const bundleDir = path.join(path.resolve(folder), bundleName);
-    await fs.mkdir(bundleDir, { recursive: true });
+    const destination = await planRequestExportDestination(req, folder);
+    if (!destination.ok) {
+      return res.status(destination.status).json({ error: destination.error });
+    }
+    const bundleDir = await createBundleFolder(destination, bundleName);
 
     let copied = 0;
     for (const file of files) {
@@ -8457,7 +8479,7 @@ app.post('/api/assets/:id/vfx-export', async (req, res) => {
     const message = err.code === 'EACCES'
       ? 'Access to the destination folder is denied.'
       : (err.message || 'Failed to write the VFX export bundle');
-    res.status(500).json({ error: message });
+    res.status(err.status || 500).json({ error: message });
   }
 });
 
@@ -8502,8 +8524,11 @@ app.post('/api/assets/:id/building-export', async (req, res) => {
       typeof req.body?.name === 'string' && req.body.name ? req.body.name : manifest.asset.name,
       'building'
     );
-    const bundleDir = path.join(path.resolve(folder), bundleName);
-    await fs.mkdir(bundleDir, { recursive: true });
+    const destination = await planRequestExportDestination(req, folder);
+    if (!destination.ok) {
+      return res.status(destination.status).json({ error: destination.error });
+    }
+    const bundleDir = await createBundleFolder(destination, bundleName);
 
     let copied = 0;
     for (const file of files) {
@@ -8546,7 +8571,7 @@ app.post('/api/assets/:id/building-export', async (req, res) => {
       return res.status(400).json({ error: 'That asset is not a building' });
     }
     console.error('Failed to write the building export bundle:', err);
-    res.status(500).json({ error: err.message || 'Failed to write the building export bundle' });
+    res.status(err.status || 500).json({ error: err.message || 'Failed to write the building export bundle' });
   }
 });
 
@@ -10713,24 +10738,22 @@ app.post('/api/export/mesh', multer({ storage: multer.memoryStorage(), limits: {
       return res.status(400).json({ error: verdict.error });
     }
 
-    const resolvedFolder = path.resolve(folder);
-    await fs.mkdir(resolvedFolder, { recursive: true });
-
-    const written = [];
-    for (const [index, file] of files.entries()) {
-      const safeName = verdict.names[index];
-      const destination = path.join(resolvedFolder, safeName);
-      await fs.writeFile(destination, file.buffer);
-      written.push(safeName);
+    const destination = await planRequestExportDestination(req, folder);
+    if (!destination.ok) {
+      return res.status(destination.status).json({ error: destination.error });
     }
+    const written = await writeExportFiles(
+      destination,
+      files.map((file, index) => ({ name: verdict.names[index], buffer: file.buffer }))
+    );
 
-    res.status(201).json({ folder: resolvedFolder, written });
+    res.status(201).json({ folder: destination.folder, written });
   } catch (err) {
     console.error('Failed to export mesh files:', err);
     const message = err.code === 'EACCES'
       ? 'Access to the output folder is denied.'
       : (err.message || 'Failed to export mesh files');
-    res.status(500).json({ error: message });
+    res.status(err.status || 500).json({ error: message });
   }
 });
 
@@ -11842,9 +11865,20 @@ app.get('/api/settings', async (req, res) => {
   }
 });
 
+// Where MCP tools may write when no approved folders are set, resolved against
+// this machine's home folder, for the Settings dialog to show.
+app.get('/api/settings/mcp-default-export-folder', (req, res) => {
+  res.json({ folder: defaultExportFolder() });
+});
+
 app.post('/api/settings', async (req, res) => {
   const invalid = validateSettingsPatch(req.body);
   if (invalid) return res.status(400).json({ error: invalid });
+  // The MCP tools may not widen where they can write (exportDestination.js).
+  const locked = isMcpRequest(req) ? findMcpLockedSettings(req.body) : [];
+  if (locked.length) {
+    return res.status(403).json({ error: `${locked.join(', ')} can only be changed in the app's Settings, not over MCP.` });
+  }
   try {
     const currentSettings = await getSettings();
     const patch = restoreRedactedSecrets(req.body, currentSettings);

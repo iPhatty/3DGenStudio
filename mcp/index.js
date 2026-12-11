@@ -189,7 +189,7 @@ const INSTRUCTION_BLOCKS = [
   },
   {
     groups: ['assets'],
-    text: '- Seeing results: use view_asset to LOOK at a generated image (returns the actual image; for meshes it returns the thumbnail when available). Use download_asset to save any asset file to a local folder. Assets also carry direct download URLs in every response.'
+    text: '- Seeing results: use view_asset to LOOK at a generated image (returns the actual image; for meshes it returns the thumbnail when available). Use download_asset to save any asset file to a local folder. Files written through MCP (download_asset, export_mesh, export_project, convert_mesh_fbx, and the targetFolder of bake_mesh_maps / generate_lods / generate_collision) must go inside a folder the user approved (by default <home>/Documents/3D Gen Studio Exports; a refused write names them) and never replace an existing file - use a new name or subfolder. Assets also carry direct download URLs in every response.'
   },
   {
     groups: ['vfx'],

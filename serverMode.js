@@ -40,6 +40,7 @@ const LOCAL_ONLY_EXACT = new Set([
   '/api/motions/skeleton',
   '/api/motions/health',
   '/api/settings',      // ComfyUI URL, service ports and third-party API keys
+  '/api/settings/mcp-default-export-folder', // a path in this machine's home folder
   '/api/system/stats',  // reports the container's hardware, not the user's
   '/api/export/mesh'    // writes files to a path on the local filesystem
 ]);

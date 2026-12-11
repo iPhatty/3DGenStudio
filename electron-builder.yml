@@ -63,6 +63,11 @@ files:
   # The file-type allowlist /api/export/mesh checks before it writes anything.
   # Same rule as meshPivot.js: server.js imports it.
   - exportAllowlist.js
+  # Where the export routes may write for an MCP request (approved folders,
+  # no overwriting), and the path containment helpers it and setupManifest.js
+  # share. Same rule as meshPivot.js: server.js imports them.
+  - exportDestination.js
+  - pathContainment.js
   # Which files the Setup Wizard routes (/api/setup/*) may download and where
   # they may put them. Same rule as meshPivot.js: server.js imports it.
   - setupManifest.js

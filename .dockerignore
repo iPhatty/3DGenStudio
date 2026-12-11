@@ -34,6 +34,8 @@
 !version.json
 !meshNormals.js
 !exportAllowlist.js
+!exportDestination.js
+!pathContainment.js
 !setupManifest.js
 !setupDownload.js
 

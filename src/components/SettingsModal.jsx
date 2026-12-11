@@ -790,6 +790,88 @@ function BrowseFolderButton({ description, initialPath, onPick }) {
   )
 }
 
+// The folders MCP tools may write files into (settings.mcp.exportFolders). An
+// empty list means the default folder, which only the backend can resolve.
+function McpExportFoldersCard({ folders, onChange }) {
+  const [defaultFolder, setDefaultFolder] = useState('')
+  const [typed, setTyped] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    fetch(`${API_BASE}/settings/mcp-default-export-folder`)
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => { if (!cancelled && data?.folder) setDefaultFolder(data.folder) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+
+  const add = folder => {
+    const trimmed = String(folder || '').trim()
+    if (!trimmed || folders.includes(trimmed)) return
+    onChange([...folders, trimmed])
+  }
+
+  return (
+    <div className="settings-api-card">
+      <div className="settings-api-header">
+        <div className="settings-api-icon"><span className="material-symbols-outlined" style={{ fontSize: '18px' }}>folder_managed</span></div>
+        <span className="settings-api-name">MCP file exports</span>
+      </div>
+      <p className="settings-helper-text" style={{ marginTop: 0 }}>
+        AI agents connected over MCP can only write files inside these folders and their subfolders, and never replace an existing file.
+        Exports you start yourself are not limited. Agents cannot change this list.
+      </p>
+      {folders.length === 0 ? (
+        <p className="settings-helper-text">
+          Default: <code>{defaultFolder || 'Documents\\3D Gen Studio Exports in your user folder'}</code>
+        </p>
+      ) : (
+        folders.map(folder => (
+          <div key={folder} style={{ display: 'flex', gap: '0.5em', alignItems: 'center', marginBottom: '0.4em' }}>
+            <code style={{ flex: 1, overflowWrap: 'anywhere' }}>{folder}</code>
+            <button
+              type="button"
+              className="kanban-sidebar__nav-item"
+              style={{ width: 'auto', margin: 0, padding: '0.3rem 0.6rem' }}
+              onClick={() => onChange(folders.filter(item => item !== folder))}
+              title="Remove this folder"
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: '16px', verticalAlign: 'middle' }}>delete</span>
+            </button>
+          </div>
+        ))
+      )}
+      <div className="settings-input-group">
+        <label className="settings-label">Add a folder</label>
+        <div style={{ display: 'flex', gap: '0.5em', alignItems: 'flex-start' }}>
+          <input
+            className="settings-input"
+            style={{ flex: 1 }}
+            placeholder="Absolute folder path"
+            value={typed}
+            onChange={e => setTyped(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') { add(typed); setTyped('') } }}
+          />
+          <button
+            type="button"
+            className="kanban-sidebar__new-asset"
+            style={{ margin: 0, padding: '0.5rem 0.9rem' }}
+            onClick={() => { add(typed); setTyped('') }}
+            disabled={!typed.trim()}
+          >
+            Add
+          </button>
+          <BrowseFolderButton
+            description="Select a folder AI agents may write files into"
+            initialPath={folders[folders.length - 1] || defaultFolder}
+            onPick={add}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function SettingsModal({ onClose, initialTab = 'apis' }) {
   const { settings, updateSettings, addCustomApi, refreshSettings } = useSettings()
   const [localSettings, setLocalSettings] = useState(settings)
@@ -1851,6 +1933,18 @@ export default function SettingsModal({ onClose, initialTab = 'apis' }) {
                     The model can see images (send preview filmstrips)
                   </label>
                 </div>
+              </div>
+            </section>
+          )}
+
+          {activeTab === 'agent' && (
+            <section className="settings-section">
+              <h3 className="settings-section-title font-label">MCP (agents connected to this app)</h3>
+              <div className="settings-grid">
+                <McpExportFoldersCard
+                  folders={Array.isArray(localSettings?.mcp?.exportFolders) ? localSettings.mcp.exportFolders : []}
+                  onChange={exportFolders => setLocalSettings(prev => ({ ...prev, mcp: { ...prev?.mcp, exportFolders } }))}
+                />
               </div>
             </section>
           )}

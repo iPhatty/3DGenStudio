@@ -69,12 +69,14 @@ export function registerProjectTools(server, { api, notifyMutation }) {
 
   server.registerTool('export_project', {
     title: 'Export project',
-    description: 'Export a project as a portable .3dgp bundle folder (manifest + all asset files) under the given absolute destination folder. Returns the created bundle path.',
+    description: 'Export a project as a portable .3dgp bundle folder (manifest + all asset files) under the given absolute destination folder. The destination must be inside one of the folders the user approved for MCP writes (by default <home>/Documents/3D Gen Studio Exports; a refused export names them), and the bundle folder must not exist yet: pass a new name if it does. Returns the created bundle path.',
     inputSchema: {
       projectId: z.number().int(),
-      folder: z.string().min(1).describe('Absolute destination folder on this machine (a subfolder named after the project is created inside it)'),
-      name: z.string().optional().describe('Optional bundle name override')
-    }
+      folder: z.string().min(1).describe('Absolute destination folder on this machine, inside an approved export folder (a new subfolder named after the project is created inside it)'),
+      name: z.string().optional().describe('Optional bundle name override (the bundle folder\'s name; it must not exist yet)')
+    },
+    // Creates a new bundle folder, never writes into an existing one.
+    annotations: { readOnlyHint: false, destructiveHint: false }
   }, toolHandler(async ({ projectId, folder, name }) =>
     api.apiJson('POST', `/projects/${projectId}/export`, { body: { folder, name: name || '' } })
   ));

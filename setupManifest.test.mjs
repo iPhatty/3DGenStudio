@@ -8,7 +8,6 @@ import {
   enumerateManifestFiles,
   expectedContentOf,
   findManifestPinProblems,
-  isInside,
   manifestEntryPinProblems,
   matchRequestedFiles,
   planComfySubfolders,
@@ -144,34 +143,6 @@ test('non-string and missing fields never match', () => {
 
 test('an empty request matches with no files', () => {
   assert.deepEqual(matchRequestedFiles(enumerateManifestFiles(MANIFEST), []), { ok: true, files: [] });
-});
-
-test('isInside accepts descendants and rejects the root itself, siblings and .. escapes (POSIX)', () => {
-  const p = path.posix;
-  assert.equal(isInside('/comfy/models', '/comfy/models/vae/x.safetensors', p), true);
-  assert.equal(isInside('/comfy/models/', '/comfy/models/vae', p), true);
-  assert.equal(isInside('/comfy/models', '/comfy/models', p), false);
-  assert.equal(isInside('/comfy/models', '/comfy/models-evil/x', p), false);
-  assert.equal(isInside('/comfy/models', '/comfy/models/vae/../../custom_nodes/x.py', p), false);
-  assert.equal(isInside('/comfy/models', '/etc/passwd', p), false);
-  assert.equal(isInside('/comfy/models', '/comfy/models/..', p), false);
-});
-
-test('isInside on Windows ignores case, accepts either separator, and rejects other drives', () => {
-  const w = path.win32;
-  assert.equal(isInside('C:\\ComfyUI\\models', 'c:/comfyui/MODELS/vae/x.safetensors', w), true);
-  assert.equal(isInside('C:/ComfyUI/models', 'C:\\ComfyUI\\models\\vae', w), true);
-  assert.equal(isInside('C:\\ComfyUI\\models', 'C:\\ComfyUI\\models\\..\\..\\Users\\me\\Startup\\x.bat', w), false);
-  assert.equal(isInside('C:\\ComfyUI\\models', 'D:\\ComfyUI\\models\\vae', w), false);
-  assert.equal(isInside('C:\\ComfyUI\\models', 'C:\\ComfyUI\\models-evil\\x', w), false);
-  assert.equal(isInside('C:\\ComfyUI\\models', '\\\\server\\share\\x', w), false);
-  assert.equal(isInside('C:\\ComfyUI\\models', 'C:\\ComfyUI\\MODELS', w), false);
-});
-
-test('isInside rejects empty or non-string paths', () => {
-  assert.equal(isInside('', '/x', path.posix), false);
-  assert.equal(isInside('/comfy/models', '', path.posix), false);
-  assert.equal(isInside(null, '/comfy/models/x', path.posix), false);
 });
 
 const W = path.win32;

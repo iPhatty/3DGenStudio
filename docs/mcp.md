@@ -16,6 +16,7 @@ No extra process is needed — it ships with the backend in both dev and the pac
 
 - **This machine only** — only clients on the same machine may connect. There is no remote access: the local install listens on loopback only ([ADR 0001](adr/0001-local-install-is-loopback-only.md)). To use the tools from another computer, tunnel to this one over SSH (`ssh -L 3001:localhost:3001 you@this-machine`) or Tailscale (`tailscale serve`), so requests arrive on `localhost`.
 - **Disable** — set `mcp.enabled` to `false` in settings; the endpoint then returns 404.
+- **Files are written only where the user allows** — see [Writing files to disk](#writing-files-to-disk).
 
 Settings live in the app database and can be changed via `POST /api/settings` with `{"mcp": {"enabled": false}}` (or the Settings UI once exposed there).
 
@@ -328,8 +329,18 @@ Image generation (`generate_image`) is prompt-only by design: OpenAI/Google imag
 ### Files and assets
 
 - `view_asset` returns the **actual image** as MCP image content, so the AI can visually inspect generated images (for meshes it returns the thumbnail preview when one exists). Inline viewing is capped at ~3.5 MB per image.
-- `download_asset` writes any asset file (image/mesh/workflow) to an absolute folder on the machine running the app.
-- Asset listings and results otherwise carry direct download URLs (`http://localhost:3001/assets/...`); local files are passed into tools by absolute path (`upload_asset`, `import_workflow filePath`, `run_workflow fileInputs`), and exports write to absolute folders.
+- `download_asset` writes any asset file (image/mesh/workflow) into an approved folder on the machine running the app (see below).
+- Asset listings and results otherwise carry direct download URLs (`http://localhost:3001/assets/...`); local files are passed into tools by absolute path (`upload_asset`, `import_workflow filePath`, `run_workflow fileInputs`), and exports write to absolute folders inside the approved folders.
+
+#### Writing files to disk
+
+Every MCP tool that writes files into a folder follows two rules: `download_asset`, `export_mesh`, `export_project`, `convert_mesh_fbx` (and `run_mesh_tool` with `convert_fbx`), and the `targetFolder` of `bake_mesh_maps`, `generate_lods` and `generate_collision`.
+
+- **Approved folders only.** The folder must be one of the approved export folders, or a subfolder of one (new subfolders are created). The user sets the list in **Settings > AI Agent > MCP file exports** (`mcp.exportFolders`, an array of absolute paths). When the list is empty, the one approved folder is `<home>/Documents/3D Gen Studio Exports`, created on the first write. The check runs on the real path, after `..`, symlinks and junctions are resolved, so a link inside an approved folder that points elsewhere doesn't count as inside. A write outside is refused before anything is created, and the error names the approved folders so the agent can retry there.
+- **No overwriting.** A write never replaces an existing file: it fails with an error that suggests a free name (`knight-2.glb`), and nothing from that request is written. Use a new file name (`fileName`, `name`) or a new subfolder. `export_project` needs a bundle folder that doesn't exist yet; pass a new `name` if it does.
+- **Agents can't change the list.** `update_settings` refuses `mcp.exportFolders`, the same way it refuses credentials.
+
+These rules apply to requests from the MCP tools only. Exports started in the app's UI still write to any folder the user picks, and still overwrite. The backend recognises MCP requests by the `X-GenStudio-Mcp: 1` header that the MCP layer's REST client (`mcp/client.js`) sets on every request, for both `/mcp` and the stdio bridge.
 
 ### Tags
 
