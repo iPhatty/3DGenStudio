@@ -24,12 +24,14 @@
     "check:db": "node tools/check-generated-db.mjs",
     "check:vfx": "node tools/check-vfx-generated.mjs && node tools/check-vfx-presets.mjs && node tools/check-unity-plugin.mjs",
     "check:building": "node tools/check-building.mjs && node tools/check-building-presets.mjs && node tools/check-mcp-docs.mjs",
+    "check:setup": "node tools/check-setup-manifest.mjs",
+    "refresh:setup": "node tools/refresh-setup-manifest.mjs",
     "db:migrate": "node tools/migrate-sqlite-to-postgres.mjs",
-    "dist": "npm run check:packaging && npm run check:db && npm run check:vfx && npm run check:building && npm run build && electron-builder --publish never",
-    "dist:win": "npm run check:packaging && npm run check:db && npm run check:vfx && npm run check:building && npm run build && electron-builder --win --publish never",
-    "dist:mac": "npm run check:packaging && npm run check:db && npm run check:vfx && npm run check:building && npm run build && electron-builder --mac --publish never",
-    "dist:linux": "npm run check:packaging && npm run check:db && npm run check:vfx && npm run check:building && npm run build && electron-builder --linux --publish never",
-    "dist:dir": "npm run check:packaging && npm run check:db && npm run check:vfx && npm run check:building && npm run build && electron-builder --dir"
+    "dist": "npm run check:packaging && npm run check:db && npm run check:vfx && npm run check:building && npm run check:setup && npm run build && electron-builder --publish never",
+    "dist:win": "npm run check:packaging && npm run check:db && npm run check:vfx && npm run check:building && npm run check:setup && npm run build && electron-builder --win --publish never",
+    "dist:mac": "npm run check:packaging && npm run check:db && npm run check:vfx && npm run check:building && npm run check:setup && npm run build && electron-builder --mac --publish never",
+    "dist:linux": "npm run check:packaging && npm run check:db && npm run check:vfx && npm run check:building && npm run check:setup && npm run build && electron-builder --linux --publish never",
+    "dist:dir": "npm run check:packaging && npm run check:db && npm run check:vfx && npm run check:building && npm run check:setup && npm run build && electron-builder --dir"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",

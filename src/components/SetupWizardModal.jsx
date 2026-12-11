@@ -48,7 +48,7 @@ function buildFileList(config, selections, comfyPathsByCategory) {
       relativeDir,
       fileName: entry.FileName,
       url: entry.Url,
-      expectedBytes: bytesFromGB(entry.Size)
+      expectedBytes: Number.isSafeInteger(entry.Bytes) && entry.Bytes > 0 ? entry.Bytes : bytesFromGB(entry.Size)
     })
   }
 
