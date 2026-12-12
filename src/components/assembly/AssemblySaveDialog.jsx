@@ -5,6 +5,7 @@
 // and the brush both edit a preview that lives in the session. This is the
 // only place edits become durable.
 import { useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 
 export default function AssemblySaveDialog({
   editedPieces,        // [{ piece, hasEdit }]
@@ -38,12 +39,10 @@ export default function AssemblySaveDialog({
   const nothingToDo = (!saveVersions || !editable.length) && !saveMerged
 
   return (
-    <div className="assembly-save__overlay" role="presentation" onClick={event => {
-      if (event.target === event.currentTarget && !busy) onClose()
-    }}>
-      <div className="assembly-save" role="dialog" aria-modal="true">
+    <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
+      <DialogContent overlayClassName="assembly-save__overlay" className="assembly-save" showCloseButton={false}>
         <div className="assembly-save__header">
-          <h2>Save assembly</h2>
+          <DialogTitle asChild><h2>Save assembly</h2></DialogTitle>
           <button type="button" onClick={onClose} disabled={busy}>
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -322,7 +321,7 @@ export default function AssemblySaveDialog({
             Save
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

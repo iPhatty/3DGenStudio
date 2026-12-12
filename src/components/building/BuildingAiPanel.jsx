@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useProjects } from '../../context/ProjectContext'
 import { useWorkflowJobs } from '../../context/WorkflowJobsContext'
 import { API_BASE } from '../../config'
@@ -187,16 +188,10 @@ export default function BuildingAiPanel({ slot, refKey, onGenerated, onClose }) 
   }
 
   return (
-    <div className="bai-overlay" role="presentation" onClick={onClose}>
-      <div
-        className="bai"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Generate a ${guide.label} texture`}
-        onClick={event => event.stopPropagation()}
-      >
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent overlayClassName="bai-overlay" className="bai" showCloseButton={false}>
         <div className="bai__header">
-          <h3 className="font-headline">Generate a {guide.label.toLowerCase()} texture</h3>
+          <DialogTitle asChild><h3 className="font-headline">Generate a {guide.label.toLowerCase()} texture</h3></DialogTitle>
           <button type="button" onClick={onClose} aria-label="Close">
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -305,7 +300,7 @@ export default function BuildingAiPanel({ slot, refKey, onGenerated, onClose }) 
             {running ? 'Generating…' : 'Generate'}
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

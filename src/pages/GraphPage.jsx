@@ -3880,7 +3880,6 @@ export default function GraphPage({ project }) {
       {meshPreviewAsset && (
         <MeshPreviewDialog
           asset={meshPreviewAsset}
-          titleId="graph-mesh-preview-dialog-title"
           onClose={() => setMeshPreviewAsset(null)}
         />
       )}

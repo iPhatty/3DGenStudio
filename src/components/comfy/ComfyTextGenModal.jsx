@@ -2,7 +2,7 @@
 // caller. Reuses the existing ComfyUI plumbing from ProjectContext and the
 // workflow helpers. Runs ephemerally (no project, no persisted assets/cards).
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useProjects } from '../../context/ProjectContext'
 import AssetSelectorModal from '../AssetSelectorModal'
 import {
@@ -262,12 +262,6 @@ export default function ComfyTextGenModal({ open, onClose, onResult }) {
     onResult?.(resultText)
   }
 
-  const handleBackdropClick = (event) => {
-    if (event.target === event.currentTarget && phase !== 'running') {
-      onClose?.()
-    }
-  }
-
   const renderParameterField = (parameter) => {
     const valueType = getWorkflowParameterValueType(parameter)
     const value = inputs[parameter.id]
@@ -381,11 +375,11 @@ export default function ComfyTextGenModal({ open, onClose, onResult }) {
     )
   }
 
-  return createPortal(
-    <div className="comfy-tg-overlay" role="presentation" onClick={handleBackdropClick}>
-      <div className="comfy-tg-modal" role="dialog" aria-modal="true" aria-labelledby="comfy-tg-title">
+  return (
+    <Dialog open onOpenChange={nextOpen => { if (!nextOpen && phase !== 'running') onClose?.() }}>
+      <DialogContent overlayClassName="comfy-tg-overlay" className="comfy-tg-modal" showCloseButton={false}>
         <div className="comfy-tg-header">
-          <h2 id="comfy-tg-title" className="comfy-tg-title font-headline">Generate text · ComfyUI</h2>
+          <DialogTitle asChild><h2 className="comfy-tg-title font-headline">Generate text · ComfyUI</h2></DialogTitle>
           <button
             type="button"
             className="comfy-tg-close"
@@ -494,7 +488,7 @@ export default function ComfyTextGenModal({ open, onClose, onResult }) {
             )}
           </div>
         )}
-      </div>
+      </DialogContent>
 
       {assetPickerParam && (
         <AssetSelectorModal
@@ -504,7 +498,6 @@ export default function ComfyTextGenModal({ open, onClose, onResult }) {
           onClose={() => setAssetPickerParam(null)}
         />
       )}
-    </div>,
-    document.body
+    </Dialog>
   )
 }

@@ -8,7 +8,8 @@
 // far-left column shows two live 3D skeletons — the reference (source) on top
 // and the user's mesh (target) below. Click a bone in a view to select it (same
 // as clicking its row), and hovering a list row flashes that bone in 3D.
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import BoneSkeletonView from './BoneSkeletonView'
 
 export default function BoneMappingModal({
@@ -30,13 +31,6 @@ export default function BoneMappingModal({
   const [hoverSource, setHoverSource] = useState(null)
   const [hoverTarget, setHoverTarget] = useState(null)
   const [dragSource, setDragSource] = useState(null)
-
-  // Close on Escape.
-  useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
 
   const mappedSources = useMemo(() => new Set(Object.values(mapping)), [mapping])
   const mappedTargets = useMemo(() => new Set(Object.keys(mapping)), [mapping])
@@ -111,11 +105,11 @@ export default function BoneMappingModal({
   const targetHighlight = hoverTarget || pickedTarget
 
   return (
-    <div className="mesh-editor-bonemap__overlay" onClick={onClose}>
-      <div className="mesh-editor-bonemap" onClick={e => e.stopPropagation()}>
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent overlayClassName="mesh-editor-bonemap__overlay" className="mesh-editor-bonemap" showCloseButton={false}>
         <div className="mesh-editor-bonemap__header">
           <div>
-            <h2 className="mesh-editor-bonemap__title">Map bones — {referenceLabel}</h2>
+            <DialogTitle asChild><h2 className="mesh-editor-bonemap__title">Map bones — {referenceLabel}</h2></DialogTitle>
             <p className="mesh-editor-bonemap__subtitle">
               Assign each animation (source) bone to a bone on your mesh (target). In the 3D views:
               drag to rotate, right-drag (or middle-drag) to pan, scroll to zoom, and click a bone
@@ -268,7 +262,7 @@ export default function BoneMappingModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

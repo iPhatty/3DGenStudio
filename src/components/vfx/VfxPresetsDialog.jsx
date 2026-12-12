@@ -18,6 +18,7 @@
 // enforce it - it is about not showing a Delete button to someone whose Delete
 // would 403.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import {
   PRESET_CATEGORIES,
   PRESET_TAGS,
@@ -192,12 +193,6 @@ export default function VfxPresetsDialog({
     // change under us, and re-fetching on every keystroke of the search box
     // would be absurd.
   }, [])
-
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
 
   // Counts come from the SEARCH-filtered set but ignore the category and tag
   // filters, so the rail always says how many results each category would give
@@ -457,18 +452,12 @@ export default function VfxPresetsDialog({
   }
 
   return (
-    <div className="vfx-presets-overlay" role="presentation" onClick={onClose}>
-      <div
-        className="vfx-presets"
-        role="dialog"
-        aria-modal="true"
-        aria-label="VFX presets"
-        onClick={(event) => event.stopPropagation()}
-      >
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent overlayClassName="vfx-presets-overlay" className="vfx-presets" showCloseButton={false}>
         <header className="vfx-presets__header">
           <div className="vfx-presets__title">
             <span className="material-symbols-outlined">auto_awesome</span>
-            <h2 className="font-headline">VFX Presets</h2>
+            <DialogTitle asChild><h2 className="font-headline">VFX Presets</h2></DialogTitle>
             <span className="vfx-presets__count">
               {loading ? 'Loading…' : `${visible.length} of ${presets.length}`}
             </span>
@@ -610,8 +599,8 @@ export default function VfxPresetsDialog({
             onSave={commitEdit}
           />
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 

@@ -16,6 +16,7 @@
 // correct at every level.
 
 import { useCallback, useEffect, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import * as THREE from 'three'
 import { useProjects } from '../../context/ProjectContext'
 import {
@@ -384,16 +385,10 @@ export default function BuildingExportDialog({ doc, name, onClose, onExportFiles
   const willProduce = chosen.size > 0 || merge || impostor
 
   return (
-    <div className="bexport-overlay" role="presentation" onClick={onClose}>
-      <div
-        className="bexport"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Export the building"
-        onClick={event => event.stopPropagation()}
-      >
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent overlayClassName="bexport-overlay" className="bexport" showCloseButton={false}>
         <div className="bexport__header">
-          <h3 className="font-headline">Export</h3>
+          <DialogTitle asChild><h3 className="font-headline">Export</h3></DialogTitle>
           <button type="button" onClick={onClose} aria-label="Close">
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -614,7 +609,7 @@ export default function BuildingExportDialog({ doc, name, onClose, onExportFiles
                       : 'Save to library'}
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

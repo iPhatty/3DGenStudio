@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useSettings } from '../context/SettingsContext.shared'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { API_BASE } from '../config'
 import ServerSettingsTab from './ServerSettingsTab'
 import './SettingsModal.css'
@@ -938,17 +939,21 @@ export default function SettingsModal({ onClose, initialTab = 'apis' }) {
   }
 
   return (
-    <div className="settings-overlay" onClick={onClose}>
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
       {/* The dimming blur is a SIBLING of the modal, not its parent: as an ancestor
           its backdrop-filter had to be recomputed over the whole viewport on every
           repaint of the dialog, which made scrolling a long tab crawl in the
           desktop app's Chromium. Nothing paints inside it, so it now stays cached. */}
-      <div className="settings-overlay__scrim" aria-hidden="true" />
-      <div className="settings-modal" onClick={e => e.stopPropagation()}>
+      <DialogContent
+        overlayClassName="settings-overlay"
+        backdrop={<div className="settings-overlay__scrim" aria-hidden="true" />}
+        className="settings-modal"
+        showCloseButton={false}
+      >
         <div className="settings-header">
           <div className="settings-title-group">
             <span className="material-symbols-outlined" style={{ color: 'var(--primary)' }}>settings</span>
-            <h2 className="font-headline">SYSTEM SETTINGS</h2>
+            <DialogTitle asChild><h2 className="font-headline">SYSTEM SETTINGS</h2></DialogTitle>
           </div>
           <button className="settings-close" onClick={onClose}>
             <span className="material-symbols-outlined">close</span>
@@ -1956,7 +1961,7 @@ export default function SettingsModal({ onClose, initialTab = 'apis' }) {
           <button className="kanban-sidebar__nav-item" style={{ width: 'auto' }} onClick={onClose}>CANCEL</button>
           <button className="btn-save" onClick={handleSave}>SAVE ALL CHANGES</button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

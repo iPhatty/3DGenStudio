@@ -10,6 +10,7 @@ import TagFilter from '../components/TagFilter'
 import VfxImportDialog from '../components/vfx/VfxImportDialog'
 import BuildingImportDialog from '../components/building/BuildingImportDialog'
 import BuildingBundleExportDialog from '../components/building/BuildingBundleExportDialog'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useProjects } from '../context/ProjectContext'
 import { assetUrl } from '../config'
 import { createMeshThumbnailFile, isMeshFile } from '../utils/meshThumbnail'
@@ -2008,10 +2009,10 @@ export default function AssetsPage() {
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
 
       {linkedAssetDialog && (
-        <div className="assets-dialog-overlay assets-dialog-overlay--elevated" role="presentation" onClick={() => setLinkedAssetDialog(null)}>
-          <div className="assets-dialog" role="dialog" aria-modal="true" aria-labelledby="linked-asset-dialog-title" onClick={event => event.stopPropagation()}>
+        <Dialog open onOpenChange={open => { if (!open) setLinkedAssetDialog(null) }}>
+          <DialogContent overlayClassName="assets-dialog-overlay assets-dialog-overlay--elevated" className="assets-dialog" showCloseButton={false}>
             <div className="assets-dialog__header">
-              <h2 id="linked-asset-dialog-title" className="assets-dialog__title font-headline">Asset linked to a project</h2>
+              <DialogTitle asChild><h2 className="assets-dialog__title font-headline">Asset linked to a project</h2></DialogTitle>
               <button type="button" className="assets-dialog__close" onClick={() => setLinkedAssetDialog(null)}>
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -2043,15 +2044,15 @@ export default function AssetsPage() {
                 Go to project
               </button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {tagEditorAsset && (
-        <div className="assets-dialog-overlay assets-dialog-overlay--elevated" role="presentation" onClick={handleCloseTagEditor}>
-          <div className="assets-dialog" role="dialog" aria-modal="true" aria-labelledby="asset-tags-dialog-title" onClick={event => event.stopPropagation()}>
+        <Dialog open onOpenChange={open => { if (!open) handleCloseTagEditor() }}>
+          <DialogContent overlayClassName="assets-dialog-overlay assets-dialog-overlay--elevated" className="assets-dialog" showCloseButton={false}>
             <div className="assets-dialog__header">
-              <h2 id="asset-tags-dialog-title" className="assets-dialog__title font-headline">Tags — {tagEditorAsset.name}</h2>
+              <DialogTitle asChild><h2 className="assets-dialog__title font-headline">Tags — {tagEditorAsset.name}</h2></DialogTitle>
               <button type="button" className="assets-dialog__close" onClick={handleCloseTagEditor}>
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -2115,15 +2116,15 @@ export default function AssetsPage() {
                 {tagEditorSaving ? 'Saving...' : 'Save tags'}
               </button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {editPreviewAsset && (
-        <div className="assets-dialog-overlay" role="presentation" onClick={() => setEditPreviewAsset(null)}>
-          <div className="assets-dialog assets-dialog--viewer" role="dialog" aria-modal="true" aria-labelledby="asset-edits-dialog-title" onClick={event => event.stopPropagation()}>
+        <Dialog open onOpenChange={open => { if (!open) setEditPreviewAsset(null) }}>
+          <DialogContent overlayClassName="assets-dialog-overlay" className="assets-dialog assets-dialog--viewer" showCloseButton={false}>
             <div className="assets-dialog__header">
-              <h2 id="asset-edits-dialog-title" className="assets-dialog__title font-headline">{editPreviewAsset.name} edits</h2>
+              <DialogTitle asChild><h2 className="assets-dialog__title font-headline">{editPreviewAsset.name} edits</h2></DialogTitle>
               <button type="button" className="assets-dialog__close" onClick={() => setEditPreviewAsset(null)}>
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -2188,15 +2189,15 @@ export default function AssetsPage() {
                 Close
               </button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {meshVersionsAsset && (
-        <div className="assets-dialog-overlay" role="presentation" onClick={() => setMeshVersionsAsset(null)}>
-          <div className="assets-dialog assets-dialog--viewer" role="dialog" aria-modal="true" aria-labelledby="mesh-versions-dialog-title" onClick={event => event.stopPropagation()}>
+        <Dialog open onOpenChange={open => { if (!open) setMeshVersionsAsset(null) }}>
+          <DialogContent overlayClassName="assets-dialog-overlay" className="assets-dialog assets-dialog--viewer" showCloseButton={false}>
             <div className="assets-dialog__header">
-              <h2 id="mesh-versions-dialog-title" className="assets-dialog__title font-headline">{meshVersionsAsset.name} versions</h2>
+              <DialogTitle asChild><h2 className="assets-dialog__title font-headline">{meshVersionsAsset.name} versions</h2></DialogTitle>
               <button type="button" className="assets-dialog__close" onClick={() => setMeshVersionsAsset(null)}>
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -2256,15 +2257,15 @@ export default function AssetsPage() {
                 Close
               </button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {renamingAsset && (
-        <div className="assets-dialog-overlay" role="presentation" onClick={() => setRenamingAsset(null)}>
-          <div className="assets-dialog" role="dialog" aria-modal="true" aria-labelledby="rename-asset-dialog-title" onClick={event => event.stopPropagation()}>
+        <Dialog open onOpenChange={open => { if (!open) setRenamingAsset(null) }}>
+          <DialogContent overlayClassName="assets-dialog-overlay" className="assets-dialog" showCloseButton={false}>
             <div className="assets-dialog__header">
-              <h2 id="rename-asset-dialog-title" className="assets-dialog__title font-headline">Rename asset</h2>
+              <DialogTitle asChild><h2 className="assets-dialog__title font-headline">Rename asset</h2></DialogTitle>
               <button type="button" className="assets-dialog__close" onClick={() => setRenamingAsset(null)}>
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -2289,15 +2290,15 @@ export default function AssetsPage() {
                 {renamingAssetKey === `${renamingAsset.type}:${renamingAsset.filename}` ? 'Saving...' : 'Save'}
               </button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {renamingEdit && (
-        <div className="assets-dialog-overlay" role="presentation" onClick={() => setRenamingEdit(null)}>
-          <div className="assets-dialog" role="dialog" aria-modal="true" aria-labelledby="rename-edit-dialog-title" onClick={event => event.stopPropagation()}>
+        <Dialog open onOpenChange={open => { if (!open) setRenamingEdit(null) }}>
+          <DialogContent overlayClassName="assets-dialog-overlay" className="assets-dialog" showCloseButton={false}>
             <div className="assets-dialog__header">
-              <h2 id="rename-edit-dialog-title" className="assets-dialog__title font-headline">Rename edit</h2>
+              <DialogTitle asChild><h2 className="assets-dialog__title font-headline">Rename edit</h2></DialogTitle>
               <button type="button" className="assets-dialog__close" onClick={() => setRenamingEdit(null)}>
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -2322,8 +2323,8 @@ export default function AssetsPage() {
                 {renamingEditKey === renamingEdit.edit.filePath ? 'Saving...' : 'Save'}
               </button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {meshPreviewAsset && <MeshPreviewDialog asset={meshPreviewAsset} onClose={() => setMeshPreviewAsset(null)} />}
@@ -2384,12 +2385,12 @@ export default function AssetsPage() {
       )}
 
       {workflowEditorOpen && inspectedWorkflow && (
-        <div className="assets-dialog-overlay" role="presentation" onClick={closeWorkflowEditor}>
-          <div className="assets-dialog assets-dialog--workflow" role="dialog" aria-modal="true" aria-labelledby="workflow-editor-title" onClick={event => event.stopPropagation()}>
+        <Dialog open onOpenChange={open => { if (!open) closeWorkflowEditor() }}>
+          <DialogContent overlayClassName="assets-dialog-overlay" className="assets-dialog assets-dialog--workflow" showCloseButton={false}>
             <div className="assets-dialog__header workflow-editor__header">
               <div className="workflow-editor__heading">
                 <span className="material-symbols-outlined">account_tree</span>
-                <h2 id="workflow-editor-title" className="assets-dialog__title font-headline">{editingWorkflowId ? 'Edit Workflow' : 'Import Workflow'}</h2>
+                <DialogTitle asChild><h2 className="assets-dialog__title font-headline">{editingWorkflowId ? 'Edit Workflow' : 'Import Workflow'}</h2></DialogTitle>
               </div>
               <div className="workflow-editor__topactions">
                 <button
@@ -2618,8 +2619,8 @@ export default function AssetsPage() {
                 </section>
               </div>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       <main className="assets-page">

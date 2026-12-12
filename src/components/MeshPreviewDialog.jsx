@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import Viewer from './Viewer'
 import ExportMeshDialog from './ExportMeshDialog'
 import './MeshPreviewDialog.css'
 
-export default function MeshPreviewDialog({ asset, titleId = 'mesh-preview-dialog-title', onClose }) {
+export default function MeshPreviewDialog({ asset, onClose }) {
   const [showNormals, setShowNormals] = useState(false)
   const [showGrid, setShowGrid] = useState(true)
   const [showShadows, setShowShadows] = useState(false)
@@ -34,10 +35,10 @@ export default function MeshPreviewDialog({ asset, titleId = 'mesh-preview-dialo
   const stats = loadedStats?.modelUrl === asset.url ? loadedStats : null
 
   return (
-    <div className="mesh-preview-dialog-overlay" role="presentation" onClick={onClose}>
-      <div className="mesh-preview-dialog mesh-preview-dialog--viewer" role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={event => event.stopPropagation()}>
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent overlayClassName="mesh-preview-dialog-overlay" className="mesh-preview-dialog mesh-preview-dialog--viewer" showCloseButton={false}>
         <div className="mesh-preview-dialog__header">
-          <h2 id={titleId} className="mesh-preview-dialog__title font-headline">{asset.name}</h2>
+          <DialogTitle asChild><h2 className="mesh-preview-dialog__title font-headline">{asset.name}</h2></DialogTitle>
           <button type="button" className="mesh-preview-dialog__close" onClick={onClose}>
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -152,7 +153,7 @@ export default function MeshPreviewDialog({ asset, titleId = 'mesh-preview-dialo
             Close
           </button>
         </div>
-      </div>
+      </DialogContent>
 
       {showExport && (
         <ExportMeshDialog
@@ -161,6 +162,6 @@ export default function MeshPreviewDialog({ asset, titleId = 'mesh-preview-dialo
           onClose={() => setShowExport(false)}
         />
       )}
-    </div>
+    </Dialog>
   )
 }

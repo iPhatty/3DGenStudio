@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useProjects } from '../context/ProjectContext'
 import FolderBrowserDialog from './FolderBrowserDialog'
 import './ProjectIODialog.css'
@@ -49,16 +50,10 @@ export default function ExportProjectDialog({ project, onClose }) {
   }
 
   return (
-    <div className="project-io-overlay" role="presentation" onClick={onClose}>
-      <div
-        className="project-io"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Export project"
-        onClick={event => event.stopPropagation()}
-      >
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent overlayClassName="project-io-overlay" className="project-io" showCloseButton={false}>
         <div className="project-io__header">
-          <h3 className="project-io__title font-headline">Export project</h3>
+          <DialogTitle asChild><h3 className="project-io__title font-headline">Export project</h3></DialogTitle>
           <button type="button" className="project-io__close" onClick={onClose}>
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -120,7 +115,7 @@ export default function ExportProjectDialog({ project, onClose }) {
             {exporting ? 'Exporting…' : 'Export'}
           </button>
         </div>
-      </div>
+      </DialogContent>
 
       {showFolderBrowser && (
         <FolderBrowserDialog
@@ -129,6 +124,6 @@ export default function ExportProjectDialog({ project, onClose }) {
           onClose={() => setShowFolderBrowser(false)}
         />
       )}
-    </div>
+    </Dialog>
   )
 }

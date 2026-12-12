@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import FolderBrowserDialog from './FolderBrowserDialog'
 import {
   EXPORT_FORMATS,
@@ -696,18 +697,18 @@ export default function ExportMeshDialog({ getObject3D, meshUrl, defaultName = '
   const hintBase = batchMode ? '<name>' : sanitizeBaseName(fileName)
 
   return (
-    <div className="export-mesh-overlay" role="presentation" onClick={handleClose}>
-      <div
+    <Dialog open onOpenChange={open => { if (!open) handleClose() }}>
+      <DialogContent
+        overlayClassName="export-mesh-overlay"
         className={`export-mesh${wideLayout ? ' export-mesh--wide' : ''}${showSimplifyColumn ? ' export-mesh--wide3' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={batchMode ? 'Export selected assets' : 'Export mesh'}
-        onClick={event => event.stopPropagation()}
+        showCloseButton={false}
       >
         <div className="export-mesh__header">
-          <h3 className="export-mesh__title font-headline">
-            {batchMode ? `Export ${items.length} asset${items.length === 1 ? '' : 's'}` : 'Export mesh'}
-          </h3>
+          <DialogTitle asChild>
+            <h3 className="export-mesh__title font-headline">
+              {batchMode ? `Export ${items.length} asset${items.length === 1 ? '' : 's'}` : 'Export mesh'}
+            </h3>
+          </DialogTitle>
           <button
             type="button"
             className="export-mesh__close"
@@ -1259,7 +1260,7 @@ export default function ExportMeshDialog({ getObject3D, meshUrl, defaultName = '
             </button>
           </div>
         </div>
-      </div>
+      </DialogContent>
 
       {showFolderBrowser && (
         <FolderBrowserDialog
@@ -1268,6 +1269,6 @@ export default function ExportMeshDialog({ getObject3D, meshUrl, defaultName = '
           onClose={() => setShowFolderBrowser(false)}
         />
       )}
-    </div>
+    </Dialog>
   )
 }

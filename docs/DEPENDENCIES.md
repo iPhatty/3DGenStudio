@@ -62,7 +62,19 @@ These are out of their declared semver range — unrelated to any advisory, and
 each needs its own testing pass:
 
 `eslint` / `@eslint/js` 10, `three` + `@types/three` 0.185, `ag-psd` 31,
-`concurrently` 10, `react-markdown` 10.
+`concurrently` 10, `react-markdown` 10. (`@types/three` and `concurrently` are
+dev-only, so bumping them affects editor types and `npm run dev`, not the app.)
+
+## Dev-only, unused and new packages
+
+- `concurrently` (only the `dev` script) and `@types/three` (editor types; the
+  project is JavaScript) live in `devDependencies`, so they stay out of the
+  Electron app and the Docker runtime image (`npm ci --omit=dev`).
+- `tailwindcss` and `@tailwindcss/vite` are build-time only, also
+  `devDependencies`. `@radix-ui/react-dialog`, `clsx` and `tailwind-merge` are
+  bundled into `dist/` by Vite.
+- `dexie`, `dexie-react-hooks` and `lowdb` were removed: nothing imported them.
+  Storage is SQLite/Postgres via `db/`.
 
 ## `npm run lint` runs out of memory
 

@@ -9,6 +9,7 @@
 // Deliberately generic and unstyled beyond the app's own dialog look, so it can
 // take over any remaining prompt() call rather than being a tree-generator part.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import './PromptDialog.css'
 
 export default function PromptDialog({
@@ -40,22 +41,14 @@ export default function PromptDialog({
     onSubmit(trimmed)
   }, [value, onSubmit])
 
-  useEffect(() => {
-    const handler = event => {
-      if (event.key === 'Escape') onCancel()
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [onCancel])
-
   return (
-    <div
-      className="promptdialog__overlay"
-      role="presentation"
-      onClick={event => { if (event.target === event.currentTarget) onCancel() }}
-    >
-      <div className="promptdialog" role="dialog" aria-modal="true" aria-label={title}>
-        <h2 className="promptdialog__title">{title}</h2>
+    <Dialog open onOpenChange={open => { if (!open) onCancel() }}>
+      <DialogContent
+        overlayClassName="promptdialog__overlay"
+        className="promptdialog"
+        showCloseButton={false}
+      >
+        <DialogTitle className="promptdialog__title">{title}</DialogTitle>
         {message && <p className="promptdialog__message">{message}</p>}
         <form
           onSubmit={event => { event.preventDefault(); submit() }}
@@ -76,7 +69,7 @@ export default function PromptDialog({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

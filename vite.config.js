@@ -1,5 +1,7 @@
+import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 
 // Everything the dev server must be told to ignore. These are real directories
 // in the repo root, not build output: a vendored ComfyUI (~84k files), the
@@ -19,7 +21,13 @@ const IGNORED = [
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
+
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
 
   optimizeDeps: {
     // THE startup fix. With `entries` unset, Vite's dependency scanner globs
