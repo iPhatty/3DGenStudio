@@ -336,9 +336,12 @@ export const DEFAULT_SETTINGS = {
     custom: []
   },
   // MCP automation endpoint (POST /mcp on the backend), for clients on this
-  // machine only.
+  // machine only. exportFolders: the absolute folders MCP tools may write files
+  // into; empty means <home>/Documents/3D Gen Studio Exports
+  // (exportDestination.js). Only the Settings dialog changes it, never MCP.
   mcp: {
-    enabled: true
+    enabled: true,
+    exportFolders: []
   },
   // The Workspace "Animate" agent. provider: anthropic | openai | compatible
   // (any OpenAI-compatible server: LM Studio, Ollama, vLLM...) | claude_code |

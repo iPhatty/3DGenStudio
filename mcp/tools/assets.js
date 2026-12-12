@@ -338,14 +338,15 @@ export function registerAssetTools(server, { api, notifyMutation }) {
 
   server.registerTool('download_asset', {
     title: 'Download asset to disk',
-    description: 'Save a project asset\'s file (image, mesh, or workflow) into an absolute folder on the machine running 3D Gen Studio, so it can be opened or inspected from the filesystem.',
+    description: 'Save a project asset\'s file (image, mesh, or workflow) into a folder on the machine running 3D Gen Studio, so it can be opened or inspected from the filesystem. The folder must be inside one of the folders the user approved for MCP writes (by default <home>/Documents/3D Gen Studio Exports; a refused write names them), and an existing file is never replaced: pick a new fileName if the name is taken.',
     inputSchema: {
       projectId: z.number().int(),
       assetId: z.number().int(),
-      folder: z.string().min(1).describe('Absolute output folder'),
-      fileName: z.string().optional().describe('Output file name (defaults to the asset\'s stored file name). Must keep an allowed asset file extension (image, mesh, .json or .bvh); anything else is refused.')
+      folder: z.string().min(1).describe('Absolute output folder, inside an approved export folder (a new subfolder is created)'),
+      fileName: z.string().optional().describe('Output file name (defaults to the asset\'s stored file name). Must keep an allowed asset file extension (image, mesh, .json or .bvh); anything else is refused. Must not exist in the folder yet.')
     },
-    annotations: { readOnlyHint: true }
+    // Writes a new file, never replaces one.
+    annotations: { readOnlyHint: false, destructiveHint: false }
   }, toolHandler(async ({ projectId, assetId, folder, fileName }) => {
     const asset = await findProjectAsset(api, projectId, assetId);
     const assetFile = asset.filename || asset.filePath;
@@ -353,6 +354,8 @@ export function registerAssetTools(server, { api, notifyMutation }) {
     // Reuse the server's export endpoint — it writes the file under an absolute
     // folder with basename sanitization, and only for asset/export file types
     // (exportAllowlist.js), so a fileName with another extension is refused.
+    // As an MCP request, it also keeps the write inside the approved folders and
+    // never overwrites (exportDestination.js).
     const form = new FormData();
     form.append('folder', folder);
     form.append('files', new Blob([buffer]), fileName || path.basename(String(assetFile)) || `asset-${assetId}`);

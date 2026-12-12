@@ -200,6 +200,10 @@ async function loadMeshAsset(api, projectId, assetId) {
   return { asset, buffer, fileName: path.basename(String(assetFile)) || 'mesh.glb' };
 }
 
+// Appended to every folder parameter: the rules a write through MCP follows.
+const FOLDER_RULE = 'Must be inside a folder the user approved for MCP writes (by default <home>/Documents/3D Gen Studio Exports; '
+  + 'a refused write names them). An existing file is never replaced: use a new name or a new subfolder.';
+
 function meshBlob(buffer) {
   return new Blob([buffer], { type: 'model/gltf-binary' });
 }
@@ -231,7 +235,9 @@ async function saveNewAsset(api, projectId, buffer, { fileName, name, type, mime
 // Write files into an absolute folder on the host machine. /export/mesh only
 // writes asset/export file types (exportAllowlist.js: meshes, images, JSON,
 // BVH) — so LOD chains, hull GLBs, and baked PNGs all go out through it, and
-// any other name comes back as a 400 whose message the caller sees as-is.
+// any other name comes back as a 400 whose message the caller sees as-is. As an
+// MCP request it also writes only inside the approved folders and never over an
+// existing file (exportDestination.js), refusing with a message that says why.
 async function writeFilesToFolder(api, folder, files) {
   const form = new FormData();
   form.append('folder', folder);
@@ -361,7 +367,7 @@ export function registerMeshToolTools(server, { api, notifyMutation }) {
       operation: z.enum(['auto_uv', 'auto_retopo', 'repair', 'auto_rig', 'optimize', 'convert_fbx', 'pivot']),
       options: z.record(z.string(), z.any()).default({}).describe('Operation options (e.g. {simplify_ratio: 0.5} for optimize, {preset: "unity"} for convert_fbx, {mode: "ground_pivot"} for pivot). See the dedicated tools for the full option list of each.'),
       ...saveFields,
-      targetFolder: z.string().optional().describe('convert_fbx only: absolute folder to write the .fbx file into')
+      targetFolder: z.string().optional().describe(`convert_fbx only: absolute folder to write the .fbx file into. ${FOLDER_RULE}`)
     }
   }, toolHandler((args, extra) => runMeshOperation(api, notifyMutation, args, extra)));
 
@@ -420,7 +426,7 @@ export function registerMeshToolTools(server, { api, notifyMutation }) {
     description: 'Convert a project mesh asset to FBX with headless Blender (Python mesh-tools service) and write it into an absolute folder on this machine. Preserves the skeleton and writes one animation take per clip. The preset tunes the file for the target engine\'s import pipeline. This is an EXPORT — the FBX is written to disk, not saved back as an asset. For a plain GLB copy use export_mesh.',
     inputSchema: {
       ...meshTarget,
-      targetFolder: z.string().min(1).describe('Absolute folder to write the .fbx into'),
+      targetFolder: z.string().min(1).describe(`Absolute folder to write the .fbx into. ${FOLDER_RULE}`),
       options: z.object(CONVERT_OPTIONS).default({}).describe('FBX conversion parameters.'),
       name: z.string().optional().describe('Base name for the .fbx (defaults to the asset name)')
     }
@@ -539,7 +545,7 @@ export function registerMeshToolTools(server, { api, notifyMutation }) {
       sourceAssetId: z.number().int().describe('High-poly mesh asset id — the detail SOURCE that is sampled'),
       options: z.object(BAKE_OPTIONS).default({}).describe('Bake parameters. Any subset may be set; unset keys use their default.'),
       save: z.boolean().default(true).describe('Save each baked map as a project image asset.'),
-      targetFolder: z.string().optional().describe('Also write the baked PNGs into this absolute folder.')
+      targetFolder: z.string().optional().describe(`Also write the baked PNGs into this absolute folder. ${FOLDER_RULE}`)
     }
   }, toolHandler(async ({ projectId, assetId, sourceAssetId, options = {}, save = true, targetFolder }, extra) => {
     const reportProgress = createProgressReporter(extra);
@@ -610,7 +616,7 @@ export function registerMeshToolTools(server, { api, notifyMutation }) {
       aggressive: z.boolean().optional().describe("gltfpack's -sa, the destructive pass that rebuilds the vertex set. Defaults to following allow_seam_breaking; set false to protect shading and accept coarser levels."),
       lock_border: z.boolean().default(false).describe('Pin open-edge vertices so levels do not pull away from neighbouring meshes.'),
       save: z.boolean().default(true).describe('Save each reduced level as a new version of the asset.'),
-      targetFolder: z.string().optional().describe('Also write the chain as <name>_LOD<n>.glb into this absolute folder.')
+      targetFolder: z.string().optional().describe(`Also write the chain as <name>_LOD<n>.glb into this absolute folder. ${FOLDER_RULE}`)
     }
   }, toolHandler(async ({
     projectId, assetId, ratios,
@@ -684,7 +690,7 @@ export function registerMeshToolTools(server, { api, notifyMutation }) {
       ...meshTarget,
       options: z.object(COLLISION_OPTIONS).default({}).describe('Collision parameters. Any subset may be set; unset keys use their default.'),
       save: z.boolean().default(true).describe('Save the hulls as a new project mesh asset named "<name> (collision)".'),
-      targetFolder: z.string().optional().describe('Also write the hull GLB into this absolute folder.')
+      targetFolder: z.string().optional().describe(`Also write the hull GLB into this absolute folder. ${FOLDER_RULE}`)
     }
   }, toolHandler(async ({ projectId, assetId, options = {}, save = true, targetFolder }, extra) => {
     const reportProgress = createProgressReporter(extra);
@@ -736,9 +742,11 @@ export function registerMeshToolTools(server, { api, notifyMutation }) {
     inputSchema: {
       projectId: z.number().int(),
       assetId: z.number().int(),
-      folder: z.string().min(1).describe('Absolute output folder'),
+      folder: z.string().min(1).describe(`Absolute output folder. ${FOLDER_RULE}`),
       fileName: z.string().optional().describe('Output file name (defaults to the asset\'s stored file name). Keep the mesh\'s extension (.glb .gltf .fbx .obj .stl .ply); names without an allowed asset/export extension are refused.')
-    }
+    },
+    // Writes a new file, never replaces one.
+    annotations: { readOnlyHint: false, destructiveHint: false }
   }, toolHandler(async ({ projectId, assetId, folder, fileName }) => {
     const { buffer, fileName: storedName } = await loadMeshAsset(api, projectId, assetId);
     return writeFilesToFolder(api, folder, [{ buffer, name: fileName || storedName }]);

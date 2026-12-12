@@ -7,6 +7,7 @@
 // be one the manifest lists, with the exact ComfyUIPaths dir, file name and URL,
 // and every destination has to resolve inside the ComfyUI models folder.
 import path from 'node:path';
+import { isInside } from './pathContainment.js';
 
 // "DiffusionModels" is a map of quality -> entry; every other ComfyUIPaths
 // category holds a single entry or an array of them. Mirrors the wizard's
@@ -91,21 +92,6 @@ export function matchRequestedFiles(allowedFiles, requestedFiles) {
   });
 
   return rejected.length > 0 ? { ok: false, rejected } : { ok: true, files };
-}
-
-// True when `candidate` resolves strictly below `root`. Uses resolve + relative
-// rather than string prefixes, so "models-evil" is not inside "models", ".."
-// segments are collapsed first, and on Windows (pathApi = path.win32) case and
-// separator style don't matter and another drive or a UNC path is never inside.
-export function isInside(root, candidate, pathApi = path) {
-  if (typeof root !== 'string' || root === '' || typeof candidate !== 'string' || candidate === '') {
-    return false;
-  }
-  const relative = pathApi.relative(pathApi.resolve(root), pathApi.resolve(candidate));
-  return relative !== ''
-    && relative !== '..'
-    && !relative.startsWith(`..${pathApi.sep}`)
-    && !pathApi.isAbsolute(relative);
 }
 
 // Where a ComfyUIPaths-relative path lives on disk. Paths under "models/" go to

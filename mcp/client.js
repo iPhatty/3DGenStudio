@@ -4,10 +4,22 @@
 // REST API (the exact contract the React frontend uses) instead of importing
 // storage.js directly. This keeps SQLite behind a single process and reuses
 // the existing route handlers unchanged, so the MCP layer stays a thin shell.
+//
+// Every request is sent through `send`, which marks it as coming from MCP
+// (MCP_REQUEST_HEADER). The backend applies the agent write rules to marked
+// requests: writes only inside the approved folders, never over an existing
+// file, and no changing those folders (exportDestination.js). Keep every fetch
+// to the backend going through `send`.
 import { Buffer } from 'node:buffer';
+import { MCP_REQUEST_HEADER } from '../exportDestination.js';
 
 export function createApiClient(baseUrl) {
   const base = String(baseUrl || 'http://127.0.0.1:3001').replace(/\/+$/, '');
+
+  const send = (url, init = {}) => fetch(url, {
+    ...init,
+    headers: { ...init.headers, [MCP_REQUEST_HEADER]: '1' }
+  });
 
   async function parseJsonResponse(res, fallbackMessage) {
     if (res.status === 204) return { ok: true };
@@ -23,7 +35,7 @@ export function createApiClient(baseUrl) {
     for (const [key, value] of Object.entries(query || {})) {
       if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
     }
-    const res = await fetch(url, {
+    const res = await send(url, {
       method,
       headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
       body: body !== undefined ? JSON.stringify(body) : undefined
@@ -32,7 +44,7 @@ export function createApiClient(baseUrl) {
   }
 
   async function apiForm(method, apiPath, formData) {
-    const res = await fetch(`${base}/api${apiPath}`, { method, body: formData });
+    const res = await send(`${base}/api${apiPath}`, { method, body: formData });
     return parseJsonResponse(res, `${method} /api${apiPath} failed`);
   }
 
@@ -73,7 +85,7 @@ export function createApiClient(baseUrl) {
   // parameter because not every tool takes an upload — a procedural tree's spec
   // IS its input, and it posts JSON.
   async function apiSse(apiPath, init, onProgress) {
-    const res = await fetch(`${base}/api${apiPath}`, { method: 'POST', ...init });
+    const res = await send(`${base}/api${apiPath}`, { method: 'POST', ...init });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       const detail = data?.detail ? `: ${JSON.stringify(data.detail)}` : '';
@@ -107,7 +119,7 @@ export function createApiClient(baseUrl) {
   function subscribeSse(apiPath, onData, { onEnd } = {}) {
     const controller = new AbortController();
     (async () => {
-      const res = await fetch(`${base}/api${apiPath}`, {
+      const res = await send(`${base}/api${apiPath}`, {
         headers: { Accept: 'text/event-stream' },
         signal: controller.signal
       });
@@ -130,7 +142,7 @@ export function createApiClient(baseUrl) {
 
   // Download a stored asset file as a Buffer.
   async function fetchAssetBuffer(filePath) {
-    const res = await fetch(assetUrl(filePath));
+    const res = await send(assetUrl(filePath));
     if (!res.ok) throw new Error(`Failed to read asset file "${filePath}" (HTTP ${res.status})`);
     return Buffer.from(await res.arrayBuffer());
   }
