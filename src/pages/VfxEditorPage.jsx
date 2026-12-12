@@ -824,15 +824,14 @@ export default function VfxEditorPage() {
         setPlaying(current => !current)
         return
       }
-      // `?` opens the sheet, Escape closes whatever is open. Checked before the
-      // selection clear so Escape does not do both at once.
+      // `?` toggles the sheet. Escape inside a dialog belongs to that dialog
+      // (it closes it), so it only clears the selection from the page itself.
       if (event.key === '?') {
         event.preventDefault()
         setShortcutsOpen(current => !current)
         return
       }
-      if (event.key === 'Escape') {
-        setShortcutsOpen(false)
+      if (event.key === 'Escape' && !event.target.closest?.('[role="dialog"]')) {
         setSelection(null)
       }
     }

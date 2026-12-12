@@ -59,6 +59,8 @@ function DialogContent({
 }) {
   // Radix returns focus to a DialogTrigger on close. These dialogs are opened
   // from ordinary buttons (no Trigger), so remember what had focus instead.
+  // Captured on mount: right for dialogs rendered only while open (all of
+  // them today), not for one kept mounted with `open` toggled.
   const [returnFocusTo] = useState(() => document.activeElement)
   const handleCloseAutoFocus = event => {
     onCloseAutoFocus?.(event)

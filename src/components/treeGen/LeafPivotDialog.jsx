@@ -30,7 +30,9 @@ export default function LeafPivotDialog({ entry, onSave, onClose }) {
 
   useEffect(() => {
     const handler = event => {
-      if (event.key === 'Enter') onSave(pivot)
+      // A focused button already answers Enter with its own click (Close,
+      // Cancel, Save), so only Enter from elsewhere means "save".
+      if (event.key === 'Enter' && !event.target.closest?.('button')) onSave(pivot)
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)

@@ -427,6 +427,8 @@
    and a dialog that looks idle for that long reads as finished. */
 .bexport__message.is-busy {
   color: var(--text-dim, #8b93a1);
+  /* Literal, not var(--accent, ...): --accent is now a shadcn token (a grey),
+     and this border has always rendered the fallback blue. */
   border-left: 2px solid #4a7cff;
   padding-left: 10px;
 }
