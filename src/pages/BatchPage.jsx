@@ -9,6 +9,7 @@ import ExportFilesFlow from '../components/ExportFilesFlow'
 import BatchVariablesColumn from '../components/batch/BatchVariablesColumn'
 import BatchStageColumn from '../components/batch/BatchStageColumn'
 import BatchResultsGrid from '../components/batch/BatchResultsGrid'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useProjects } from '../context/ProjectContext'
 import { useBatchRun } from '../context/BatchRunContext'
 import { createMeshThumbnailFile, createMeshThumbnailFileFromUrl } from '../utils/meshThumbnail'
@@ -818,9 +819,9 @@ export default function BatchPage({ project }) {
       />
 
       {deleteTarget && (
-        <div className="batch-modal__overlay" onClick={() => !deletingResult && setDeleteTarget(null)}>
-          <div className="batch-modal" onClick={event => event.stopPropagation()}>
-            <h2 className="batch-modal__title font-headline">Delete Result</h2>
+        <Dialog open onOpenChange={open => { if (!open && !deletingResult) setDeleteTarget(null) }}>
+          <DialogContent overlayClassName="batch-modal__overlay" className="batch-modal" showCloseButton={false}>
+            <DialogTitle asChild><h2 className="batch-modal__title font-headline">Delete Result</h2></DialogTitle>
             <p className="batch-modal__desc">
               Empties <strong>{deleteTarget.label}</strong>. The cell goes back to
               {' '}<em>Not run</em>, so <strong>Continue</strong> generates just this one again —
@@ -849,14 +850,14 @@ export default function BatchPage({ project }) {
                 {deletingResult ? 'Deleting…' : 'Delete result'}
               </button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {duplicateName !== null && (
-        <div className="batch-modal__overlay" onClick={() => !duplicating && setDuplicateName(null)}>
-          <div className="batch-modal" onClick={event => event.stopPropagation()}>
-            <h2 className="batch-modal__title font-headline">Duplicate Batch Project</h2>
+        <Dialog open onOpenChange={open => { if (!open && !duplicating) setDuplicateName(null) }}>
+          <DialogContent overlayClassName="batch-modal__overlay" className="batch-modal" showCloseButton={false}>
+            <DialogTitle asChild><h2 className="batch-modal__title font-headline">Duplicate Batch Project</h2></DialogTitle>
             <p className="batch-modal__desc">
               Creates a new Batch project with the same {normalized.variables.length} variable
               {normalized.variables.length === 1 ? '' : 's'}, {normalized.groups.length} group
@@ -874,7 +875,6 @@ export default function BatchPage({ project }) {
                 onChange={event => setDuplicateName(event.target.value)}
                 onKeyDown={event => {
                   if (event.key === 'Enter') handleDuplicate()
-                  if (event.key === 'Escape' && !duplicating) setDuplicateName(null)
                 }}
                 disabled={duplicating}
               />
@@ -901,8 +901,8 @@ export default function BatchPage({ project }) {
                 {duplicating ? 'Duplicating…' : 'Duplicate'}
               </button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       <div className="batch-page__toolbar">

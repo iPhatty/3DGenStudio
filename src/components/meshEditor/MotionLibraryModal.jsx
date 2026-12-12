@@ -11,6 +11,7 @@
 // in one go. The per-row play button is kept for the common case of applying one,
 // which used to be a single click and should stay one.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 
 // Rows render eagerly. A few thousand is fine for a plain list, and the search
 // box narrows anything larger long before scrolling becomes the problem —
@@ -32,12 +33,6 @@ export default function MotionLibraryModal({
   const [selected, setSelected] = useState(() => new Set())
   const [confirmDelete, setConfirmDelete] = useState(false)
   const searchRef = useRef(null)
-
-  useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose?.() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
 
   // The search box is why this popup exists, so put the caret in it.
   useEffect(() => { searchRef.current?.focus() }, [])
@@ -95,11 +90,11 @@ export default function MotionLibraryModal({
   }
 
   return (
-    <div className="mesh-editor-bonemap__overlay" onClick={onClose}>
-      <div className="mesh-editor-motionpick" onClick={e => e.stopPropagation()}>
+    <Dialog open onOpenChange={open => { if (!open) onClose?.() }}>
+      <DialogContent overlayClassName="mesh-editor-bonemap__overlay" className="mesh-editor-motionpick" showCloseButton={false}>
         <div className="mesh-editor-bonemap__header">
           <div>
-            <h2 className="mesh-editor-bonemap__title">Saved motions</h2>
+            <DialogTitle asChild><h2 className="mesh-editor-bonemap__title">Saved motions</h2></DialogTitle>
             <p className="mesh-editor-bonemap__subtitle">
               Every motion you have generated, from any project. Applying one retargets it onto
               the mesh you have open — no GPU and no regeneration.
@@ -260,7 +255,7 @@ export default function MotionLibraryModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

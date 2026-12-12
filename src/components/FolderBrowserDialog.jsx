@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { browseFolders } from '../utils/meshExport'
 import './FolderBrowserDialog.css'
 
@@ -33,16 +34,10 @@ export default function FolderBrowserDialog({ initialPath = '', onSelect, onClos
   const canGoUp = listing && listing.parent !== null && listing.parent !== undefined
 
   return (
-    <div className="folder-browser-overlay" role="presentation" onClick={onClose}>
-      <div
-        className="folder-browser"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Select output folder"
-        onClick={event => event.stopPropagation()}
-      >
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent overlayClassName="folder-browser-overlay" className="folder-browser" showCloseButton={false}>
         <div className="folder-browser__header">
-          <h3 className="folder-browser__title font-headline">Select output folder</h3>
+          <DialogTitle asChild><h3 className="folder-browser__title font-headline">Select output folder</h3></DialogTitle>
           <button type="button" className="folder-browser__close" onClick={onClose}>
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -116,7 +111,7 @@ export default function FolderBrowserDialog({ initialPath = '', onSelect, onClos
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

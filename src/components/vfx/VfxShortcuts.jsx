@@ -1,3 +1,4 @@
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import './VfxShortcuts.css'
 
 // The keyboard sheet.
@@ -54,16 +55,10 @@ const GROUPS = [
 /** @param {{onClose: () => void}} props */
 export default function VfxShortcuts({ onClose }) {
   return (
-    <div className="vfx-shortcuts-overlay" role="presentation" onClick={onClose}>
-      <div
-        className="vfx-shortcuts"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="vfx-shortcuts-title"
-        onClick={event => event.stopPropagation()}
-      >
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent overlayClassName="vfx-shortcuts-overlay" className="vfx-shortcuts" showCloseButton={false}>
         <div className="vfx-shortcuts__header">
-          <h3 id="vfx-shortcuts-title" className="font-headline">Keyboard</h3>
+          <DialogTitle asChild><h3 className="font-headline">Keyboard</h3></DialogTitle>
           <button type="button" onClick={onClose} aria-label="Close">
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -89,7 +84,7 @@ export default function VfxShortcuts({ onClose }) {
             plays or pauses. In a text field it types a space, as it should.
           </p>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

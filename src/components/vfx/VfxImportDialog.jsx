@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useProjects } from '../../context/ProjectContext'
 import { importVfxBundle, readVfxBundle } from '../../utils/vfx/bundleImport.js'
 import { saveVfxAsset } from '../../utils/vfxApi.js'
@@ -109,16 +110,10 @@ export default function VfxImportDialog({ onClose, onImported, onImportSingleFil
   const assetCount = summary ? summary.textures + summary.meshes + summary.effects : 0
 
   return (
-    <div className="project-io-overlay" role="presentation" onClick={onClose}>
-      <div
-        className="project-io vfx-import"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Import an effect"
-        onClick={event => event.stopPropagation()}
-      >
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent overlayClassName="project-io-overlay" className="project-io vfx-import" showCloseButton={false}>
         <div className="project-io__header">
-          <h3 className="project-io__title font-headline">Import an exported effect</h3>
+          <DialogTitle asChild><h3 className="project-io__title font-headline">Import an exported effect</h3></DialogTitle>
           <button type="button" className="project-io__close" onClick={onClose}>
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -291,7 +286,7 @@ export default function VfxImportDialog({ onClose, onImported, onImportSingleFil
             {importing ? 'Importing…' : 'Import'}
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

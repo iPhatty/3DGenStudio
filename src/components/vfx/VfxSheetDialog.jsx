@@ -12,6 +12,7 @@
 // does mean is that the framing has to hold for the WHOLE range, so the hint
 // says to frame the effect at its widest moment.
 import { useMemo, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import {
   MAX_SHEET_PIXELS,
   captureSpriteSheet,
@@ -106,16 +107,10 @@ export default function VfxSheetDialog({
   )
 
   return (
-    <div className="vfx-sheet-overlay" role="presentation" onClick={onClose}>
-      <div
-        className="vfx-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Generate a sprite sheet"
-        onClick={(event) => event.stopPropagation()}
-      >
+    <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
+      <DialogContent overlayClassName="vfx-sheet-overlay" className="vfx-sheet" showCloseButton={false}>
         <div className="vfx-sheet__header">
-          <h3 className="font-headline">Generate a sprite sheet</h3>
+          <DialogTitle asChild><h3 className="font-headline">Generate a sprite sheet</h3></DialogTitle>
           <button type="button" onClick={onClose} aria-label="Close">
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -258,7 +253,7 @@ export default function VfxSheetDialog({
             {busy ? 'Rendering…' : `Generate ${plan.columns}×${plan.rows} PNG`}
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -3,6 +3,17 @@
    "The Synthetic Architect" — Cinematic Precision Tool
    ═══════════════════════════════════════════════════════════ */
 
+/* ── Tailwind (shadcn/ui) ──
+   Theme + utilities only. Preflight (Tailwind's base reset) is deliberately
+   left out: the reset below is the one the whole app is built on, and
+   Preflight would restyle every heading, button and form control.
+   Utilities carry a `tw:` prefix (`tw:flex`, `tw:sr-only`). Unprefixed, the
+   scanner would turn the plain class names the app already uses (`hidden`,
+   `container`, `border`, ...) into Tailwind utilities and restyle them. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) source("./");
+
 /* ── Reset ── */
 *, *::before, *::after {
   margin: 0;
@@ -92,6 +103,53 @@
   --transition-fast: 150ms ease;
   --transition-base: 200ms ease;
   --transition-slow: 300ms ease;
+}
+
+/* ── shadcn/ui tokens ──
+   shadcn components expect these names. They are mapped onto the design
+   system above rather than replacing it: --background, --primary and
+   --secondary keep this app's values (--secondary is purple here, not
+   shadcn's neutral grey). The app is dark-only, so there is no .dark set. */
+:root {
+  --foreground: var(--on-surface);
+  --card: var(--surface-container);
+  --card-foreground: var(--on-surface);
+  --popover: var(--surface-container-high);
+  --popover-foreground: var(--on-surface);
+  --primary-foreground: var(--on-primary);
+  --secondary-foreground: var(--on-secondary);
+  --muted: var(--surface-container-highest);
+  --muted-foreground: var(--on-surface-variant);
+  --accent: var(--surface-container-highest);
+  --accent-foreground: var(--on-surface);
+  --destructive: var(--error);
+  --destructive-foreground: var(--on-error);
+  --border: var(--outline-variant);
+  --input: var(--outline-variant);
+  --ring: var(--primary);
+  --radius: var(--radius-lg);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 
 /* ── Base ── */

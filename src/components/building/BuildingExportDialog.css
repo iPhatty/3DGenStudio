@@ -427,7 +427,7 @@
    and a dialog that looks idle for that long reads as finished. */
 .bexport__message.is-busy {
   color: var(--text-dim, #8b93a1);
-  border-left: 2px solid var(--accent, #4a7cff);
+  border-left: 2px solid #4a7cff;
   padding-left: 10px;
 }
 

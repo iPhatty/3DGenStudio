@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useSettings } from '../context/SettingsContext.shared'
 import './SetupWizardModal.css'
 import { API_BASE } from '../config'
@@ -415,16 +416,20 @@ export default function SetupWizardModal({ onComplete, onClose }) {
 
   const downloadDone = downloadEvent?.status === 'done'
   const downloadInProgress = downloadEvent?.status === 'downloading'
-  const overlayClick = stepId === 'comfy-path' ? handleCloseAndMarkComplete : undefined
 
   return (
-    <div className="projects-page__modal-overlay" onClick={overlayClick}>
-      <div className="projects-page__modal setup-wizard" onClick={(e) => e.stopPropagation()}>
+    // Escape only dismisses on the first step, the one with a close button.
+    <Dialog open onOpenChange={open => { if (!open && stepId === 'comfy-path') handleCloseAndMarkComplete() }}>
+      <DialogContent
+        overlayClassName="projects-page__modal-overlay"
+        className="projects-page__modal setup-wizard"
+        showCloseButton={false}
+      >
         <div className="projects-page__modal-glow" />
 
         <div className="projects-page__modal-header projects-page__modal-header--split">
           <div>
-            <h1 className="projects-page__modal-title font-headline">Initial Setup</h1>
+            <DialogTitle asChild><h1 className="projects-page__modal-title font-headline">Initial Setup</h1></DialogTitle>
             <p className="projects-page__modal-desc">
               Get ComfyUI wired up so you can generate locally.
             </p>
@@ -814,7 +819,7 @@ export default function SetupWizardModal({ onComplete, onClose }) {
             </div>
           </div>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

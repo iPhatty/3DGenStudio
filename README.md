@@ -320,9 +320,9 @@ headers when the server is exposed directly.
 
 | Domain | Technologies |
 | :--- | :--- |
-| **Frontend** | React, Vite, React Router, Three.js, `@react-three/fiber`, `@react-three/drei` |
+| **Frontend** | React, Vite, React Router, Three.js, `@react-three/fiber`, `@react-three/drei`, shadcn/ui (Radix) + Tailwind |
 | **Backend** | Node.js, Express, Multer |
-| **Data & Storage** | SQLite, LowDB, Local Asset Storage |
+| **Data & Storage** | SQLite, Local Asset Storage |
 | **Integrations** | ComfyUI, External AI APIs, REST/GraphQL |
 
 ---

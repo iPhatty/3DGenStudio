@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { API_BASE } from '../config'
 import './LogsModal.css'
 
@@ -120,14 +120,6 @@ export default function LogsModal({ onClose }) {
     }
   }, [activeId])
 
-  useEffect(() => {
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
-
   // The startup-reset preference is owned by the desktop shell (it rotates the
   // logs before the backend exists), so it comes over the bridge, not the API.
   useEffect(() => {
@@ -205,20 +197,14 @@ export default function LogsModal({ onClose }) {
 
   const isEmpty = !loading && body.length === 0
 
-  return createPortal(
-    <div className="logs-overlay" onMouseDown={onClose}>
-      <div
-        className="logs-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="logs-modal-title"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent overlayClassName="logs-overlay" className="logs-modal" showCloseButton={false}>
         <div className="logs-header">
           <div className="logs-title-group">
             <span className="material-symbols-outlined">terminal</span>
             <div>
-              <h2 className="logs-title" id="logs-modal-title">Logs</h2>
+              <DialogTitle asChild><h2 className="logs-title">Logs</h2></DialogTitle>
               <p className="logs-subtitle">
                 {logDir ? `Current session — ${logDir}` : 'Current session'}
               </p>
@@ -326,8 +312,7 @@ export default function LogsModal({ onClose }) {
             </pre>
           </section>
         </div>
-      </div>
-    </div>,
-    document.body,
+      </DialogContent>
+    </Dialog>
   )
 }

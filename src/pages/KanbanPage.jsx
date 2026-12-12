@@ -4146,7 +4146,7 @@ export default function KanbanPage() {
         ref={meshFileInputRef}
       />
 
-      {meshPreviewAsset && <MeshPreviewDialog asset={meshPreviewAsset} titleId="kanban-mesh-preview-dialog-title" onClose={() => setMeshPreviewAsset(null)} />}
+      {meshPreviewAsset && <MeshPreviewDialog asset={meshPreviewAsset} onClose={() => setMeshPreviewAsset(null)} />}
 
 			{assetSelectorOpen && (
 				<AssetSelectorModal

@@ -1,5 +1,6 @@
 // components/AssetSelectorModal.jsx
 import { useEffect, useMemo, useState } from 'react';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useProjects } from '../context/ProjectContext';
 import { assetUrl } from '../config';
 import TagFilter from './TagFilter';
@@ -247,19 +248,15 @@ export default function AssetSelectorModal({ assetType, onSelect, onClose, showE
     onClose();
   };
 
-  const handleBackdropClick = (e) => {
-    if (e.target === e.currentTarget) {
-      handleClose();
-    }
-  };
-
   return (
-    <div className="asset-selector-overlay" role="presentation" onClick={handleBackdropClick}>
-      <div className="asset-selector-modal" role="dialog" aria-modal="true" aria-labelledby="asset-selector-title">
+    <Dialog open onOpenChange={open => { if (!open) handleClose(); }}>
+      <DialogContent overlayClassName="asset-selector-overlay" className="asset-selector-modal" showCloseButton={false}>
         <div className="asset-selector-header">
-          <h2 id="asset-selector-title" className="asset-selector-title font-headline">
-            {title || `Select ${titleLabel}`}
-          </h2>
+          <DialogTitle asChild>
+            <h2 className="asset-selector-title font-headline">
+              {title || `Select ${titleLabel}`}
+            </h2>
+          </DialogTitle>
           <button type="button" className="asset-selector-close" onClick={handleClose}>
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -431,7 +428,7 @@ export default function AssetSelectorModal({ assetType, onSelect, onClose, showE
             {multiple && selectedAssetKeys.size > 0 ? `Add ${selectedAssetKeys.size}` : 'Select'}
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

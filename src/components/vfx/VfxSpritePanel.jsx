@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useProjects } from '../../context/ProjectContext'
 import { API_BASE } from '../../config'
 import { createComfyExecutionId } from '../../utils/ids'
@@ -186,16 +187,10 @@ export default function VfxSpritePanel({ systemId, systemName, onGenerated, onCl
   }
 
   return (
-    <div className="vfx-sprite-overlay" role="presentation" onClick={onClose}>
-      <div
-        className="vfx-sprite"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Generate a sprite"
-        onClick={event => event.stopPropagation()}
-      >
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent overlayClassName="vfx-sprite-overlay" className="vfx-sprite" showCloseButton={false}>
         <div className="vfx-sprite__header">
-          <h3 className="font-headline">Generate a sprite</h3>
+          <DialogTitle asChild><h3 className="font-headline">Generate a sprite</h3></DialogTitle>
           <button type="button" onClick={onClose} aria-label="Close">
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -300,7 +295,7 @@ export default function VfxSpritePanel({ systemId, systemName, onGenerated, onCl
             {running ? 'Generating…' : 'Generate'}
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

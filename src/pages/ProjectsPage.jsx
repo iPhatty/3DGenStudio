@@ -9,6 +9,7 @@ import SettingsModal from '../components/SettingsModal'
 import SetupWizardModal from '../components/SetupWizardModal'
 import ExportProjectDialog from '../components/ExportProjectDialog'
 import ImportProjectDialog from '../components/ImportProjectDialog'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import graphPreview from '../assets/GraphPage.png'
 import kanbanPreview from '../assets/KanbanBoard.png'
 import batchPreview from '../assets/Batch.png'
@@ -850,13 +851,13 @@ export default function ProjectsPage() {
       <main className="projects-page">
         {/* Hero / Create Modal */}
         {showCreate && (
-          <div className="projects-page__modal-overlay" onClick={() => setShowCreate(false)}>
-            <div className="projects-page__modal" onClick={(e) => e.stopPropagation()}>
+          <Dialog open onOpenChange={open => { if (!open) setShowCreate(false) }}>
+            <DialogContent overlayClassName="projects-page__modal-overlay" className="projects-page__modal" showCloseButton={false}>
               {/* Glow */}
               <div className="projects-page__modal-glow" />
 
               <div className="projects-page__modal-header">
-                <h1 className="projects-page__modal-title font-headline">Create New Project</h1>
+                <DialogTitle asChild><h1 className="projects-page__modal-title font-headline">Create New Project</h1></DialogTitle>
                 <p className="projects-page__modal-desc">Initialize a new 3D workspace and generation pipeline.</p>
               </div>
 
@@ -940,17 +941,17 @@ export default function ProjectsPage() {
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
+            </DialogContent>
+          </Dialog>
         )}
 
         {projectToDelete && (
-          <div className="projects-page__modal-overlay" onClick={() => setProjectToDelete(null)}>
-            <div className="projects-page__modal" onClick={(e) => e.stopPropagation()}>
+          <Dialog open onOpenChange={open => { if (!open) setProjectToDelete(null) }}>
+            <DialogContent overlayClassName="projects-page__modal-overlay" className="projects-page__modal" showCloseButton={false}>
               <div className="projects-page__modal-glow" />
 
               <div className="projects-page__modal-header">
-                <h1 className="projects-page__modal-title font-headline">Delete Project</h1>
+                <DialogTitle asChild><h1 className="projects-page__modal-title font-headline">Delete Project</h1></DialogTitle>
                 <p className="projects-page__modal-desc">
                   Delete <strong>{projectToDelete.name}</strong>? Its assets (images, meshes) that aren&apos;t shared with another project can also be deleted.
                 </p>
@@ -980,17 +981,17 @@ export default function ProjectsPage() {
                   Cancel
                 </button>
               </div>
-            </div>
-          </div>
+            </DialogContent>
+          </Dialog>
         )}
 
         {projectToEdit && (
-          <div className="projects-page__modal-overlay" onClick={() => setProjectToEdit(null)}>
-            <div className="projects-page__modal" onClick={(e) => e.stopPropagation()}>
+          <Dialog open onOpenChange={open => { if (!open) setProjectToEdit(null) }}>
+            <DialogContent overlayClassName="projects-page__modal-overlay" className="projects-page__modal" showCloseButton={false}>
               <div className="projects-page__modal-glow" />
 
               <div className="projects-page__modal-header">
-                <h1 className="projects-page__modal-title font-headline">Rename Project</h1>
+                <DialogTitle asChild><h1 className="projects-page__modal-title font-headline">Rename Project</h1></DialogTitle>
                 <p className="projects-page__modal-desc">Give your workspace a new name.</p>
               </div>
 
@@ -1024,18 +1025,18 @@ export default function ProjectsPage() {
                   </button>
                 </div>
               </form>
-            </div>
-          </div>
+            </DialogContent>
+          </Dialog>
         )}
 
         {showChangeLog && (
-          <div className="projects-page__modal-overlay" onClick={() => setShowChangeLog(false)}>
-            <div className="projects-page__modal projects-page__modal--changelog" onClick={(e) => e.stopPropagation()}>
+          <Dialog open onOpenChange={open => { if (!open) setShowChangeLog(false) }}>
+            <DialogContent overlayClassName="projects-page__modal-overlay" className="projects-page__modal projects-page__modal--changelog" showCloseButton={false}>
               <div className="projects-page__modal-glow" />
 
               <div className="projects-page__modal-header projects-page__modal-header--split">
                 <div>
-                  <h1 className="projects-page__modal-title font-headline">Change Log</h1>
+                  <DialogTitle asChild><h1 className="projects-page__modal-title font-headline">Change Log</h1></DialogTitle>
                 </div>
                 <button
                   type="button"
@@ -1062,8 +1063,8 @@ export default function ProjectsPage() {
                   </section>
                 ))}
               </div>
-            </div>
-          </div>
+            </DialogContent>
+          </Dialog>
         )}
 
         {/* Projects Grid */}

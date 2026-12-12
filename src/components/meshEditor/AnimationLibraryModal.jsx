@@ -12,6 +12,7 @@
 // library rows, and parsing is also where a file that carries no skeleton — the one
 // failure that matters — is caught before anything is written.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { ANIMATION_IMPORT_ACCEPT } from '../../utils/animationImport'
 
 function formatDuration(seconds) {
@@ -124,12 +125,6 @@ export default function AnimationLibraryModal({
   const searchRef = useRef(null)
   const fileRef = useRef(null)
 
-  useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose?.() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   useEffect(() => { searchRef.current?.focus() }, [])
 
   const filtered = useMemo(() => {
@@ -174,11 +169,12 @@ export default function AnimationLibraryModal({
   }
 
   return (
-    <div className="mesh-editor-bonemap__overlay" onClick={onClose}>
-      <div className="mesh-editor-motionpick" onClick={e => e.stopPropagation()}>
+    // Escape while renaming only cancels the rename, not the whole dialog.
+    <Dialog open onOpenChange={open => { if (!open && renamingId === null) onClose?.() }}>
+      <DialogContent overlayClassName="mesh-editor-bonemap__overlay" className="mesh-editor-motionpick" showCloseButton={false}>
         <div className="mesh-editor-bonemap__header">
           <div>
-            <h2 className="mesh-editor-bonemap__title">Animation library</h2>
+            <DialogTitle asChild><h2 className="mesh-editor-bonemap__title">Animation library</h2></DialogTitle>
             <p className="mesh-editor-bonemap__subtitle">
               Animations you saved or imported, from any project. Each one carries the skeleton it
               was made on, so applying it retargets it onto the mesh you have open — whatever rig
@@ -396,7 +392,7 @@ export default function AnimationLibraryModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

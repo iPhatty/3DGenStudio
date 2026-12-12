@@ -10,6 +10,7 @@
 // leaf photo can be shared by several trees, and each is free to hang it
 // differently.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 
 const PREVIEW = 120
 
@@ -29,12 +30,11 @@ export default function LeafPivotDialog({ entry, onSave, onClose }) {
 
   useEffect(() => {
     const handler = event => {
-      if (event.key === 'Escape') onClose()
       if (event.key === 'Enter') onSave(pivot)
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [onClose, onSave, pivot])
+  }, [onSave, pivot])
 
   // Live preview of how the card will actually be framed: rotated so the blade
   // hangs straight down from the pivot, with the pivot at the top edge. Drawn
@@ -72,12 +72,10 @@ export default function LeafPivotDialog({ entry, onSave, onClose }) {
   if (!entry) return null
 
   return (
-    <div className="leafpivot__overlay" role="presentation" onClick={event => {
-      if (event.target === event.currentTarget) onClose()
-    }}>
-      <div className="leafpivot" role="dialog" aria-modal="true">
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent overlayClassName="leafpivot__overlay" className="leafpivot" showCloseButton={false}>
         <header className="leafpivot__header">
-          <h2>Leaf pivot — {entry.name}</h2>
+          <DialogTitle asChild><h2>Leaf pivot — {entry.name}</h2></DialogTitle>
           <button type="button" onClick={onClose} aria-label="Close">×</button>
         </header>
 
@@ -115,7 +113,7 @@ export default function LeafPivotDialog({ entry, onSave, onClose }) {
             Save pivot
           </button>
         </footer>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
